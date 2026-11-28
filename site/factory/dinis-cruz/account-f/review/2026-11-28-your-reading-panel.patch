@@ -1,0 +1,114 @@
+From 975d7de652957ddd483e18eaf17e13f59a92de75 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 17:14:40 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: home page: 'Your reading', the
+ reader's own graph, made in this browser
+
+cl-6.designer's spec c (28 Nov, Dinis's home-page review). A panel in the right-hand panel under the regions: a compact graph of the pages read (from the reading meter's own log, in this browser), 'N pages, T topics, P places', the five most-read subjects as a list, 'Open the full graph' (the existing account page) and 'Clear my reading' (hides what was read until now from the panel and the graph; the log, the balance and the receipts are not touched). Empty state: a faint sample and 'Your map fills as you read'. The panel makes no request of its own; the only thing stored is the time of the last clear.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css  |  5 +++++
+ assets/front-e/front-e.tmpl |  2 +-
+ assets/meter/meter.js       | 38 +++++++++++++++++++++++++++++++++----
+ 3 files changed, 40 insertions(+), 5 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index 8dc9b2e3c..afe199c09 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -255,3 +255,8 @@
+ /* top stories by region, in the right-hand panel (cl-6.dev, 28 Nov) */
+ .fe-regions { margin: 0 0 20px; } .fe-reg { border-top: 1px solid var(--hair); padding: 8px 0; } .fe-reg h3 { margin: 0 0 4px; font: 600 13px var(--sans); text-transform: uppercase; letter-spacing: .04em; }
+ .fe-reg ul { list-style: none; margin: 0; padding: 0; } .fe-reg li { margin: 4px 0; font: 14px/1.35 var(--serif); } .fe-reg small { color: var(--ink-3); font: 12px var(--mono); }
++
++/* "Your reading" (spec c): the reader's own graph, drawn in this browser; empty state with a faint sample */
++.fe-reading:empty { display: none; } .fe-reading { margin: 0 0 20px; } .fe-rd-note { font: 13px/1.4 var(--sans); color: var(--ink-3); margin: 0 0 8px; } .fe-rd-count { font: 600 13px var(--sans); margin: 6px 0; }
++.fe-reading .nr-graph { width: 100%; height: auto; max-height: 280px; } .fe-rd-sample { opacity: .35; } .fe-rd-sample circle { fill: none; stroke: var(--ink-3); stroke-width: 2; } .fe-rd-empty { font: 600 14px var(--sans); margin: 4px 0; }
++.fe-rd-top { margin: 4px 0 8px; padding-inline-start: 20px; font: 13px/1.4 var(--sans); } .fe-rd-acts { font: 13px var(--sans); margin: 4px 0; } .fe-rd-acts .btn { font-size: 13px; }
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 8cc4e7e9e..22262f8dc 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -9,7 +9,7 @@
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
+ {{lead}}
+ <div class="fe-w">{{nowline}}{{explainer}}</div>
+-<section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
++<section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<section class="fe-reading" data-reading data-title="Your reading" data-note="Made in this browser from the pages you read. It is not sent anywhere." data-empty="Your map fills as you read." data-count="{p} pages, {t} topics, {l} places" data-open="Open the full graph" data-clear="Clear my reading" aria-label="Your reading"></section><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
+ <div class="fe-w fe-colsw"><div class="fe-cols">
+ <section class="fe-brf"><h2 class="fe-h">National and international</h2><ol>{{#briefing}}</ol></section>
+ <section class="fe-stories"><h2 class="fe-h">{{stories_h}}</h2>{{#stories}}</section>
+diff --git a/assets/meter/meter.js b/assets/meter/meter.js
+index ef641abaa..7d5c62a92 100644
+--- a/assets/meter/meter.js
++++ b/assets/meter/meter.js
+@@ -265,12 +265,13 @@
+     // company, a topic) taken from its address, and to the page read before it (the reading path). Nothing is sent anywhere.
+     var SUBJECT_SECTIONS = { algarve: 1, portugal: 1, places: 1, companies: 1, people: 1, topics: 1, organisations: 1, events: 1, storm: 1 }
+     var KIND_COLOUR = { article: '#c52830', place: '#006600', site: '#3f424a', story: '#9a6700', data: '#1a4fa0', company: '#5b2ca0', topic: '#5b2ca0', event: '#9a6700', person: '#7a5c00', organisation: '#5b2ca0' }
+-    function readingGraph(log) {
+-        var NS = 'http://www.w3.org/2000/svg', W = 760, H = 440
++    function readingGraph(log, o) {
++        o = o || {}
++        var NS = 'http://www.w3.org/2000/svg', W = o.W || 760, H = o.H || 440
+         var sv = function (tag, attrs, kids) { var e = document.createElementNS(NS, tag); for (var k in attrs || {}) e.setAttribute(k, attrs[k]); (kids || []).forEach(function (c) { if (c) e.append(c) }); return e }
+         var seen = {}, pages = []
+         log.slice().reverse().forEach(function (e) { if (!e.path || seen[e.path]) return; seen[e.path] = 1; pages.push(e) })
+-        pages = pages.slice(-60)
++        pages = pages.slice(-(o.cap || 60))
+         if (pages.length < 2) return null
+         var nodes = [], byId = {}, links = []
+         var node = function (id, o) { if (!byId[id]) { o.id = id; o.x = W / 2 + (Math.random() - .5) * W * .6; o.y = H / 2 + (Math.random() - .5) * H * .6; o.vx = 0; o.vy = 0; byId[id] = o; nodes.push(o) } return byId[id] }
+@@ -305,7 +306,35 @@
+                 g.append(a)
+             }
+         })
+-        return h('figure', { class: 'nr-graph-fig' }, g, h('figcaption', { class: 'meta' }, pages.length + ' pages read, linked to their subjects; dashed: the order read. Made in this browser.'))
++        var deg = {}; links.forEach(function (l) { if (l[2] === 'c') deg[l[1].id] = (deg[l[1].id] || 0) + 1 })
++        var subj = nodes.filter(function (n) { return n.type === 'concept' && /^t:/.test(n.id) }).sort(function (a, b) { return (deg[b.id] || 0) - (deg[a.id] || 0) })
++        var fig = h('figure', { class: 'nr-graph-fig' }, g, o.quiet ? null : h('figcaption', { class: 'meta' }, pages.length + ' pages read, linked to their subjects; dashed: the order read. Made in this browser.'))
++        fig.stats = { pages: pages.length, topics: subj.filter(function (n) { return /^t:topics\//.test(n.id) }).length, places: subj.filter(function (n) { return /^t:(algarve|portugal|places)\//.test(n.id) }).length, top: subj.slice(0, 5).map(function (n) { return { title: n.title, n: deg[n.id] || 0 } }) }
++        return fig
++    }
++
++    // ------------------------------------------------------------ "Your reading" on the front page (cl-6.designer's spec c, 28 Nov 2026; Dinis's home-page review)
++    // Drawn from the meter's own log in this browser, after the meter is ready: no request of its own, nothing stored but a time (the last "clear"), nothing sent. "Clear my reading" hides the pages
++    // read until now from this panel and the graph only: the log (and so the balance and the receipts) is not touched.
++    function readingPanel(m, el) {
++        var key = m.cfg.storageKey + '.reading-cleared', since = ''
++        try { since = localStorage.getItem(key) || '' } catch (e) { }
++        var log = (m.state.log || []).filter(function (e) { return !e.declined && (!since || String(e.at || e.when || '') > since) })
++        var draw = function () {
++            el.textContent = ''
++            var fig = readingGraph(log, { W: 300, H: 240, cap: 40, quiet: true })
++            el.append(h('h2', { class: 'fe-h' }, el.dataset.title), h('p', { class: 'fe-rd-note' }, el.dataset.note))
++            if (!fig) {
++                el.append(h('p', { class: 'fe-rd-empty' }, el.dataset.empty), h('svg', { class: 'nr-graph fe-rd-sample', viewBox: '0 0 300 120', 'aria-hidden': 'true' }))
++                var NS = 'http://www.w3.org/2000/svg', sam = el.querySelector('.fe-rd-sample'); [[60, 60], [150, 30], [150, 90], [240, 60], [110, 60]].forEach(function (c, i) { var e = document.createElementNS(NS, i < 4 ? 'circle' : 'circle'); e.setAttribute('cx', c[0]); e.setAttribute('cy', c[1]); e.setAttribute('r', i === 4 ? 9 : 6); sam.append(e) })
++                return
++            }
++            var st = fig.stats, top = h('ol', { class: 'fe-rd-top' }, st.top.map(function (t) { return h('li', {}, t.title + ' (' + t.n + ')') }))
++            el.append(fig, h('p', { class: 'fe-rd-count' }, el.dataset.count.replace('{p}', st.pages).replace('{t}', st.topics).replace('{l}', st.places)), st.top.length ? top : null,
++                h('p', { class: 'fe-rd-acts' }, h('a', { href: at(m.cfg.links.account) + '#graph' }, el.dataset.open), ' · ',
++                    h('button', { type: 'button', class: 'btn quiet', onclick: function () { try { localStorage.setItem(key, new Date().toISOString()) } catch (e) { } log = []; draw() } }, el.dataset.clear)))
++        }
++        draw()
+     }
+     function exportJson(m) {
+         var blob = new Blob([JSON.stringify(m.state, null, 1)], { type: 'application/json' })
+@@ -393,6 +422,7 @@
+         }
+         var tu = document.getElementById('nr-topped'); if (tu) toppedView(m, tu)
+         paint()
++        var rp = document.querySelector('[data-reading]'); if (rp) readingPanel(m, rp)         // once: the panel does not follow every page read
+         document.addEventListener('sg:meter.changed', paint)
+         if (m.status === 'reading') measure(function (share) { m.reach(share) })
+         return m
+-- 
+2.43.0
+

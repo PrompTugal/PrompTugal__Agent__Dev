@@ -1,4 +1,4 @@
-From 5802884d5dd82b80bb10326a087e2a058a285f1d Mon Sep 17 00:00:00 2001
+From 3cce89c5afecf5f5960f78916873bb3f756aa067 Mon Sep 17 00:00:00 2001
 From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 17:09:22 +0000
 Subject: [PATCH] cl-6.dev@PrompTugal.dinis: /newsroom/ is the journalists'
@@ -13,25 +13,27 @@ For: Dinis
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
 ---
- assets/newsroom/front-words.json      | 42 ++++++++++++++++++
- assets/newsroom/front.css             |  5 +++
- assets/newsroom/front.js              |  2 +
- assets/newsroom/front.tmpl            | 10 +++++
- newsroom/build/features/newsroom.mjs  | 14 ++++--
- newsroom/build/lib/newsroom-front.mjs | 63 +++++++++++++++++++++++++++
- 6 files changed, 132 insertions(+), 4 deletions(-)
+ assets/newsroom/front-words.json             | 56 ++++++++++++++++
+ assets/newsroom/front.css                    |  5 ++
+ assets/newsroom/front.js                     |  2 +
+ assets/newsroom/front.tmpl                   | 10 +++
+ newsroom/build/features/newsroom.mjs         | 14 ++--
+ newsroom/build/lib/newsroom-front.mjs        | 70 ++++++++++++++++++++
+ newsroom/build/tests/test_newsroom_front.mjs | 18 +++++
+ 7 files changed, 171 insertions(+), 4 deletions(-)
  create mode 100644 assets/newsroom/front-words.json
  create mode 100644 assets/newsroom/front.css
  create mode 100644 assets/newsroom/front.js
  create mode 100644 assets/newsroom/front.tmpl
  create mode 100644 newsroom/build/lib/newsroom-front.mjs
+ create mode 100644 newsroom/build/tests/test_newsroom_front.mjs
 
 diff --git a/assets/newsroom/front-words.json b/assets/newsroom/front-words.json
 new file mode 100644
-index 000000000..730efab46
+index 000000000..617068f4d
 --- /dev/null
 +++ b/assets/newsroom/front-words.json
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,56 @@
 +{
 + "about": "The words of /newsroom/, the journalists' front page (cl-6.designer's spec d of 28 Nov 2026, Dinis's home-page review). Read by newsroom/build/lib/newsroom-front.mjs.",
 + "title": "The newsroom",
@@ -42,15 +44,29 @@ index 000000000..730efab46
 + "how": "How we work",
 + "how_href": "about/index.html",
 + "cards": {
-+  "writing": { "title": "What we are writing now", "sum": "The front page and the desks' newest stories, each with where it stands: draft, published, signed." },
-+  "facts": { "title": "Where the facts come from", "sum": "The public data sources we read and whether each is fresh, with a page per source." },
-+  "changes": { "title": "Corrections and changes", "sum": "What changed on the site, newest first, with dates." },
-+  "who": { "title": "Who and what", "sum": "The agents behind the newsroom and the line on every article that says who made it." },
-+  "press": { "title": "For the press", "sum": "The logo, the brand guide, the licence on our text and images, and how to reach us." }
++  "writing": {
++   "title": "What we are writing now",
++   "sum": "The front page and the newest stories, each with where it stands: published, signed."
++  },
++  "facts": {
++   "title": "Where the facts come from",
++   "sum": "The public data sources we read and whether each is fresh, with a page per source."
++  },
++  "changes": {
++   "title": "Corrections and changes",
++   "sum": "What changed on the site, newest first, with dates."
++  },
++  "who": {
++   "title": "Who and what",
++   "sum": "The agents behind the newsroom and the line on every article that says who made it."
++  },
++  "press": {
++   "title": "For the press",
++   "sum": "The logo, the brand guide, the licence on our text and images, and how to reach us."
++  }
 + },
 + "w_signed": "published, signed",
 + "w_published": "published",
-+ "w_draft": "draft",
 + "w_none": "Nothing listed yet.",
 + "facts_line": "{n} data sources: {f} fresh, {p} with a problem. Each source has its own page on data.promptugal.news, with its health, its runs and its files.",
 + "facts_all": "Every source and its health on the status page",
@@ -157,17 +173,17 @@ index 1b9af72d3..2a36dc54c 100644
  // the twin of a newsroom page: its markdown with each raw block's markdown in place (read at write time, after fill);
 diff --git a/newsroom/build/lib/newsroom-front.mjs b/newsroom/build/lib/newsroom-front.mjs
 new file mode 100644
-index 000000000..8fabb6c30
+index 000000000..2d747cc41
 --- /dev/null
 +++ b/newsroom/build/lib/newsroom-front.mjs
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,70 @@
 +// /newsroom/, the journalists' front page (cl-6.designer's spec d, 28 Nov 2026; Dinis's home-page review; cl-6.dev@PrompTugal.dinis): one sentence, five cards, a rail of counts. Public and plain: never what waits on Dinis,
 +// no id, session link, money, key or private name, nothing from /admin/ (the status page's public mode is the model). Words: assets/newsroom/front-words.json; markup: assets/newsroom/front.tmpl; values: the published articles,
 +// the status snapshot (assets/newsroom/status-snapshot.json), newsroom/versions.json. Every value goes through esc() or the cell().
 +import fs from 'node:fs'
 +import path from 'node:path'
 +import { esc } from './markdown.mjs'
-+import { plain, safeUrl } from './agent-text.mjs'
++import { plain } from './agent-text.mjs'
 +
 +const cell = s => plain(s).replace(/\*/g, '∗')
 +const T = fs.readFileSync(new URL('../../../assets/newsroom/front.tmpl', import.meta.url), 'utf8')
@@ -178,8 +194,15 @@ index 000000000..8fabb6c30
 +const rd = (ctx, f) => { try { return ctx.readJSON(f) } catch { return null } }
 +const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 +const day = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}` : '' }
-+// the routine lines of release.sh are not "changes" a reader wants: they are left out
-+const ROUTINE = /^(c|b|d|a)\.maestro|accountant\.|snapshot brought up to date|derived data brought up to date|team's days brought up to date|translation memory|pt-PT memory|reading of |refresh readings/i
++// the changes a reader may see (cl-6.security, 28 Nov): only this site's own team's releases (an allow-list on who made them), never a merge, never a line that carries what the page says it never shows
++// (what waits on Dinis, money, an address, a session, a key, a token, a secret, admin material); the routine lines of release.sh are left out too
++const OWN = /^cl-6\.[a-z][a-z.]*@PrompTugal\.dinis$/
++const NEVER = /Dinis|waits on|[£€$]|@|session|key|token|secret|admin\//i
++const ROUTINE = /snapshot brought up to date|derived data brought up to date|team's days brought up to date|translation memory|pt-PT memory|reading of |refresh readings/i
++export function publicChanges(V) {
++    return (Array.isArray(V) ? V : []).filter(v => { const text = String(v && v.what || '').replace(/^[^:]*: /, '')
++        return v && v.version && OWN.test(String(v.by || '')) && !/^Merge /.test(text) && !NEVER.test(text) && !ROUTINE.test(text) }).slice(0, 8)
++}
 +
 +// the articles, read from content/articles/*.md front matter (the page list is not built yet when this page is): the front page's lead and top first, then the newest; status draft or published, signed where a .sig is committed
 +function articles(ctx) {
@@ -196,7 +219,7 @@ index 000000000..8fabb6c30
 +    const root = h => /^https?:/.test(h) ? h : b.h(h), md = h => /^https?:/.test(h) ? h : b.h(h).replace(/index\.html(#|$)/, 'index.md$1').replace(/\.html(#|$)/, '.md$1')
 +    const link = (href, label, ext) => put(item(ext ? 'ext' : 'a'), { href: esc(root(href)), label: esc(label) })
 +    // 1. what we are writing now: the published stories in the front page's order, with where each stands
-+    const ALL = articles(ctx), arts = ALL.slice(0, 8), artHref = a => `articles/${a.slug}.html`, wordOf = a => a.status !== 'published' ? W.w_draft : a.signed ? W.w_signed : W.w_published
++    const ALL = articles(ctx).filter(a => a.status === 'published'), arts = ALL.slice(0, 8), artHref = a => `articles/${a.slug}.html`, wordOf = a => a.signed ? W.w_signed : W.w_published
 +    const writing = arts.length ? put(item('ul'), { items: arts.map(a => put(item('liw'), { link: link(artHref(a), cell(a.title)), note: esc(`${day(a.date)} · ${wordOf(a)}`) })).join('') }) : put(item('p'), { text: esc(W.w_none) })
 +    const writingMd = arts.map(a => `- [${cell(a.title)}](${md(artHref(a))}), ${day(a.date)}, ${wordOf(a)}`).join('\n') || W.w_none
 +    // 2. where the facts come from: the data sources and their freshness, a page each on data.promptugal.news
@@ -207,7 +230,7 @@ index 000000000..8fabb6c30
 +        put(item('p'), { text: `${link('newsroom/status/index.html#data', W.facts_all)} · ${link('https://data.promptugal.news/status/', W.facts_live, true)}` })
 +    const factsMd = `${fill(W.facts_line, { n: D.length, f: nF, p: nP })}\n\n${src.map(d => `- [${cell(d.title || d.id)}](https://data.promptugal.news/sources/${d.id}/): ${cell(d.freshness)}`).join('\n')}\n\n[${W.facts_all}](${md('newsroom/status/index.html#data')})`
 +    // 3. corrections and changes: the releases, newest first, without the routine hook lines
-+    const rel = (Array.isArray(V) ? V : []).filter(v => v && v.version && !ROUTINE.test(String(v.what || ''))).slice(0, 8)
++    const rel = publicChanges(V)
 +    const changes = put(item('p'), { text: esc(W.changes_note) }) + put(item('ul'), { items: rel.map(v => put(item('lir'), { v: E(v.version), date: esc(day(v.date)), what: E(String(v.what || '').replace(/^[^:]*: /, '').slice(0, 160)) })).join('') }) + put(item('p'), { text: link('newsroom/versions.html', W.changes_all) })
 +    const changesMd = `${W.changes_note}\n\n${rel.map(v => `- ${cell(v.version)}, ${day(v.date)}: ${cell(String(v.what || '').replace(/^[^:]*: /, '').slice(0, 160))}`).join('\n')}`
 +    // 4. who and what
@@ -224,6 +247,30 @@ index 000000000..8fabb6c30
 +    const top = put(item('page'), { leftrail: nav ? nav.rail : '', lede: esc(W.lede), trust: link(W.trust_href, W.trust), how: link(W.how_href, W.how), cards: cards.map(c => c.html).join(''), rail_title: esc(W.rail_title), rail: put(item('ul'), { items: rail.map(x => put(item('li'), { text: esc(x) })).join('') }) })
 +    return b.raw(top, `${W.lede}\n\n[${W.trust}](${md(W.trust_href)}) · [${W.how}](${md(W.how_href)})\n\n${cards.map(c => c.md).join('\n')}\n## ${W.rail_title}\n\n${rail.map(x => `- ${x}`).join('\n')}\n`)
 +}
+diff --git a/newsroom/build/tests/test_newsroom_front.mjs b/newsroom/build/tests/test_newsroom_front.mjs
+new file mode 100644
+index 000000000..3a910047e
+--- /dev/null
++++ b/newsroom/build/tests/test_newsroom_front.mjs
+@@ -0,0 +1,18 @@
++#!/usr/bin/env node
++/* test_newsroom_front.mjs: the changes card shows only the site's own team's releases and never what the page says it never shows.   node newsroom/build/tests/test_newsroom_front.mjs */
++import { publicChanges } from '../lib/newsroom-front.mjs'
++let bad = 0
++const t = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`FAIL ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`) } }
++const OWN = 'cl-6.dev@PrompTugal.dinis', v = (what, by = OWN, n = 1) => ({ version: `v0.1.${n}`, date: '2026-11-28', by, what: `${by}: ${what}` })
++const keep = v('the status page is shorter on a phone')
++const lines = [keep,
++    v('Merge remote-tracking branch origin/dev into claude/x', OWN, 2),
++    v('another team asked', 'reviewer@PrompTugal.vicky', 3), v('cells report back', 'c.maestro (account-c)', 4),
++    v('what waits on Dinis is listed', OWN, 5), v('ledger +$138.78', OWN, 6), v('credit £4.99', OWN, 7), v('mail jo@example.com', OWN, 8),
++    v('a session key for the curator', OWN, 9), v('board/keys.json entry', OWN, 10), v('a token in the header', OWN, 11), v('a secret', OWN, 12), v('the admin/ page', OWN, 13),
++    v('the weather snapshot brought up to date (run by release.sh)', OWN, 14), v('the team\'s days brought up to date', OWN, 15), { version: 'v0.1.16', what: 'no author', by: '' }]
++t('only the clean line of the site\'s own team survives', publicChanges(lines).map(x => x.version), ['v0.1.1'])
++t('a merge, another team, a maestro line and each never-word are each dropped', lines.length - 1 - publicChanges(lines).length >= 14, true)
++t('not an array: nothing', publicChanges(null), [])
++if (bad) { console.error(`${bad} failed`); process.exit(1) }
++console.log('test_newsroom_front: OK')
 -- 
 2.43.0
 

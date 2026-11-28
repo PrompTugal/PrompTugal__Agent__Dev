@@ -1,0 +1,39 @@
+From 376e866aedd00bc28d0abf5dde4e8f86ec4e6c0d Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 17:18:16 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the header links the Newsroom,
+ after News
+
+Dinis's home-page review of 28 Nov (spec d): the main navigation lists the Newsroom after News (the sites bar cannot: its pinned renderer accepts only a site's root address, not a path). One entry in data/site/nav.json; the dateline and the footer still link it.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ data/site/nav.json | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/data/site/nav.json b/data/site/nav.json
+index e81eba3ad..ddad319af 100644
+--- a/data/site/nav.json
++++ b/data/site/nav.json
+@@ -25,6 +25,14 @@
+         "articles/"
+       ]
+     },
++    {
++      "id": "newsroom",
++      "label": "Newsroom",
++      "href": "newsroom/index.html",
++      "match": [
++        "newsroom/"
++      ]
++    },
+     {
+       "id": "companies",
+       "label": "Companies",
+-- 
+2.43.0
+
