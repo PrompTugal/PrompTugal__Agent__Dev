@@ -1,0 +1,113 @@
+From 5fd2f21dc914d3f2d5531d8b9f2d1e4ee3f8a2fe Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 20:48:13 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: release.sh measures the home on a
+ phone, advisory (cl-6.designer's budget, cl-6.conductor's ask)
+
+newsroom/tools/measure-home.mjs loads the built home at 375 x 812 where a browser is present, prints the screens, the Algarve line and the lead's position, and warns above 12.1 screens, on a sideways scroll, or when the Algarve line (or, with none, the lead's headline, summary and button) is below the fold. It never fails: no browser means 'skipped', exit 0, and the gate stays Node only. release.sh runs it once after the gate under a 90 s timeout; NO_MEASURE=1 skips it. A test feeds the verdict.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/tests/test_measure_home.mjs | 15 +++++++
+ newsroom/tools/measure-home.mjs            | 49 ++++++++++++++++++++++
+ newsroom/tools/release.sh                  |  2 +
+ 3 files changed, 66 insertions(+)
+ create mode 100644 newsroom/build/tests/test_measure_home.mjs
+ create mode 100644 newsroom/tools/measure-home.mjs
+
+diff --git a/newsroom/build/tests/test_measure_home.mjs b/newsroom/build/tests/test_measure_home.mjs
+new file mode 100644
+index 000000000..8f5fd21e3
+--- /dev/null
++++ b/newsroom/build/tests/test_measure_home.mjs
+@@ -0,0 +1,15 @@
++#!/usr/bin/env node
++/* test_measure_home.mjs: the advisory phone measure warns above 12.1 screens, on a sideways scroll, and when the fold is missed.   node newsroom/build/tests/test_measure_home.mjs */
++import { verdict } from '../../tools/measure-home.mjs'
++let bad = 0
++const t = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`FAIL ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`) } }
++const ok = { screens: 11.2, hscroll: false, algarve: 700, headline: 300, summary: 400, button: 500 }
++t('all well', verdict(ok), [])
++t('over budget', verdict({ ...ok, screens: 12.2 }).length, 1)
++t('at the budget', verdict({ ...ok, screens: 12.1 }), [])
++t('sideways', verdict({ ...ok, hscroll: true }).length, 1)
++t('the Algarve line below the fold', verdict({ ...ok, algarve: 900 }).length, 1)
++t('no Algarve line: the lead must show', verdict({ ...ok, algarve: null }), [])
++t('no Algarve line, button below the fold', verdict({ ...ok, algarve: null, button: 950 }).length, 1)
++t('no Algarve line, no button found', verdict({ ...ok, algarve: null, button: null }).length, 1)
++if (bad) process.exit(1); console.log('ok test_measure_home')
+diff --git a/newsroom/tools/measure-home.mjs b/newsroom/tools/measure-home.mjs
+new file mode 100644
+index 000000000..91ad6a6b6
+--- /dev/null
++++ b/newsroom/tools/measure-home.mjs
+@@ -0,0 +1,49 @@
++#!/usr/bin/env node
++// Advisory: how long the built home page is on a phone (cl-6.designer's spec b addendum, 28 Nov 2026; cl-6.conductor asked for it in release.sh).
++// 375 x 812 px: the screens the page is, whether it scrolls sideways, and where the lead's headline, summary and button and the Algarve line sit.
++// Runs only where a browser is present; says so and exits 0 where it is not. It WARNS and never fails: the gate has Node only and stays that way.
++//   node newsroom/tools/measure-home.mjs [dir]      (dir: the built site, default the repository root)      NO_MEASURE=1 in release.sh skips it
++import fs from 'node:fs'
++import path from 'node:path'
++import { createRequire } from 'node:module'
++import { fileURLToPath, pathToFileURL } from 'node:url'
++
++export const BUDGET = { screens: 12.1, fold: 812, width: 375 }
++
++// the verdict from the numbers: a list of warnings, empty when all is well (kept apart so a test can feed it)
++export function verdict(m, B = BUDGET) {
++    const w = []
++    if (m.screens > B.screens) w.push(`the home is ${m.screens} screens, over ${B.screens}`)
++    if (m.hscroll) w.push('the home scrolls sideways')
++    if (m.algarve != null) { if (m.algarve > B.fold) w.push(`the Algarve line starts at ${m.algarve} px, below the ${B.fold} px fold`) }
++    else for (const k of ['headline', 'summary', 'button']) if (m[k] == null || m[k] > B.fold) w.push(`the lead ${k} is not above the ${B.fold} px fold`)
++    return w
++}
++
++async function measure(dir) {
++    let chromium
++    try { chromium = createRequire(import.meta.url)('playwright').chromium } catch { return null }
++    let b
++    try { b = await chromium.launch() } catch { return null }
++    try {
++        const p = await b.newPage({ viewport: { width: BUDGET.width, height: BUDGET.fold } })
++        await p.goto(pathToFileURL(path.join(dir, 'index.html')).href)
++        await p.waitForTimeout(1200)
++        return await p.evaluate(F => {
++            const top = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null }
++            const H = document.documentElement.scrollHeight
++            return { height: H, screens: Math.round(H / F * 10) / 10, hscroll: document.documentElement.scrollWidth > innerWidth,
++                algarve: top('.fe-now'), headline: top('.fe-hed'), summary: top('.fe-dek'), button: top('.fe-lmore') }
++        }, BUDGET.fold)
++    } finally { await b.close() }
++}
++
++if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
++    const dir = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'))
++    if (!fs.existsSync(path.join(dir, 'index.html'))) { console.log('measure-home: no built home page; skipped'); process.exit(0) }
++    let m = null
++    try { m = await measure(dir) } catch (e) { console.log(`measure-home: could not measure (${String(e.message).split('\n')[0]}); skipped`); process.exit(0) }
++    if (!m) { console.log('measure-home: no browser here; skipped'); process.exit(0) }
++    console.log(`measure-home: at ${BUDGET.width} px the home is ${m.screens} screens (${m.height} px); Algarve line ${m.algarve ?? 'not shown'}; lead headline ${m.headline}, button ${m.button}`)
++    for (const w of verdict(m)) console.log(`WARN measure-home: ${w}`)
++}
+diff --git a/newsroom/tools/release.sh b/newsroom/tools/release.sh
+index 1e9e66b47..ee16e1ef7 100755
+--- a/newsroom/tools/release.sh
++++ b/newsroom/tools/release.sh
+@@ -149,6 +149,8 @@ Claude-Session: ${SESSION}}"; then
+   if needs_gate "$GATED_OVER" "$BASE"; then
+     [ -n "$GATED_OVER" ] && echo "release.sh: what landed meanwhile touches your files or the build; the gate runs again"
+     node newsroom/build/validate.js   # the gate builds the site itself, once (check 9)
++    # advisory, never a failure: how long the built home is on a phone (cl-6.designer's budget; cl-6.dev, 28 Nov 2026). Runs only where a browser is present. NO_MEASURE=1 skips it.
++    [ "${NO_MEASURE:-0}" != 1 ] && { timeout 90 node newsroom/tools/measure-home.mjs || true; }
+     GATED_OVER=$BASE
+   fi
+   [ "${DRY:-0}" = 1 ] && { echo "DRY: would push $(git rev-list --count "origin/$BRANCH..HEAD") commit(s)"; exit 0; }
+-- 
+2.43.0
+
