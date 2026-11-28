@@ -1,10 +1,10 @@
-From 4fcf953acf4631a3158cf8dd755b0c5d7dc48cd3 Mon Sep 17 00:00:00 2001
+From 96c07b844e25e6527e1271b81a7a999b8244cd38 Mon Sep 17 00:00:00 2001
 From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
 Date: Sat, 28 Nov 2026 17:37:22 +0000
-Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the reading graph links a page
- only when its path is this site's
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: a logged path is a link only when
+ it stays on this site (the reading graph and the receipts)
 
-cl-6.security's nit on the reading panel: readingGraph put the logged path into a link unchecked, and a log merged from another device through the vault could carry a non-path value. A page is now a link only when its path matches /^\/(?!\/)/ (a path on this site, never //host, a scheme or javascript:); otherwise the dot is drawn without a link. Checked in a browser with //evil.example/x, javascript:alert(1) and https://evil.example/ in the log: no link for any.
+cl-6.security's nit and its bypass: '/\host' (one backslash) passed /^\/(?!\/)/ and is read as https://host. One helper now, ownPath(): the path is resolved against the page and kept only when the origin is this site's, and the link is built from the resolved path. Used by the reading graph and by the receipts table on /account/. Checked in a browser with //evil.example/x, /\evil.example/x, javascript:alert(1) and https://evil.example/ in the log: no link for any, on the home panel or on /account/.
 
 Agent: cl-6.dev@PrompTugal.dinis
 Issue: WS-14
@@ -12,14 +12,32 @@ For: Dinis
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
 ---
- assets/meter/meter.js | 5 +++--
- 1 file changed, 3 insertions(+), 2 deletions(-)
+ assets/meter/meter.js | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
 
 diff --git a/assets/meter/meter.js b/assets/meter/meter.js
-index 7d5c62a92..a4d849113 100644
+index 7d5c62a92..21701cf33 100644
 --- a/assets/meter/meter.js
 +++ b/assets/meter/meter.js
-@@ -302,8 +302,9 @@
+@@ -213,7 +213,7 @@
+         var rows = (showAll ? log : log.slice(0, 50)).map(function (e) {
+             var cost = e.declined ? h('span', {}, 'declined', h('br'), h('span', { class: 'meta' }, (REASONS.find(function (r) { return r[0] === e.declined.reason }) || ['', ''])[1])) : m.pence(e.cost)
+             return h('tr', {},
+-                h('td', {}, h('a', { href: e.path }, e.title || e.path), h('br'), h('span', { class: 'meta' }, when(e.at) + (e.device ? ' · from another device' : ''))),
++                h('td', {}, ownPath(e.path) ? h('a', { href: ownPath(e.path) }, e.title || e.path) : h('span', {}, e.title || e.path), h('br'), h('span', { class: 'meta' }, when(e.at) + (e.device ? ' · from another device' : ''))),
+                 h('td', {}, kindLabel(e.kind)),
+                 h('td', { class: 'num' }, Math.round((e.depth || 0) * 100) + '%'),
+                 h('td', { class: 'num' }, e.rating && e.rating.useful ? e.rating.useful + '/5' : '·'),
+@@ -263,6 +263,8 @@
+     // ------------------------------------------------------------ the reading graph (Dinis, 17 November 2026: "the graph is so powerful of what the person has been reading")
+     // Drawn in this browser from the meter's own log: each page read, linked to its section and its subject (a place, a
+     // company, a topic) taken from its address, and to the page read before it (the reading path). Nothing is sent anywhere.
++    // a logged path is a link only if, resolved against this page, it stays on this site (a log merged from another device could carry '//host', '/\\host', 'javascript:' or a full address); else ''
++    function ownPath(p) { try { var u = new URL(String(p), location.href); return u.origin === location.origin ? u.pathname + u.search + u.hash : '' } catch (e) { return '' } }
+     var SUBJECT_SECTIONS = { algarve: 1, portugal: 1, places: 1, companies: 1, people: 1, topics: 1, organisations: 1, events: 1, storm: 1 }
+     var KIND_COLOUR = { article: '#c52830', place: '#006600', site: '#3f424a', story: '#9a6700', data: '#1a4fa0', company: '#5b2ca0', topic: '#5b2ca0', event: '#9a6700', person: '#7a5c00', organisation: '#5b2ca0' }
+     function readingGraph(log, o) {
+@@ -302,8 +304,9 @@
                  g.append(sv('g', {}, [sv('circle', { cx: n.x.toFixed(1), cy: n.y.toFixed(1), r: 7, fill: '#f6f3ec', stroke: '#121317', 'stroke-width': 1.5 }), t]))
              } else {
                  var tt = sv('title', {}); tt.textContent = n.title
@@ -27,7 +45,7 @@ index 7d5c62a92..a4d849113 100644
 -                g.append(a)
 +                var dot = sv('circle', { cx: n.x.toFixed(1), cy: n.y.toFixed(1), r: 5, fill: KIND_COLOUR[n.kind] || '#3f424a' })
 +                // a page is a link only when its path is one of this site's (a log merged from another device could carry anything): /x, never //host
-+                g.append(/^\/(?!\/)/.test(String(n.href)) ? sv('a', { href: n.href }, [dot, tt]) : sv('g', {}, [dot, tt]))
++                g.append(ownPath(n.href) ? sv('a', { href: ownPath(n.href) }, [dot, tt]) : sv('g', {}, [dot, tt]))
              }
          })
          var deg = {}; links.forEach(function (l) { if (l[2] === 'c') deg[l[1].id] = (deg[l[1].id] || 0) + 1 })
