@@ -1,0 +1,82 @@
+From 98d859401335a5a263c13c4ad91ed585c0196235 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 16:36:40 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: home page: top stories by region
+ in the right-hand panel, linked
+
+Dinis's home-page review of 28 Nov, item 1. The correspondent's front-page.json 'regions' (Portugal, The Algarve, Europe, London; passed by cl-6.security) gives each region its newest signed stories, listed in the panel with their date and linked; a region's heading links its place page where one is built. Only the slugs of published articles are read.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          | 4 ++++
+ assets/front-e/front-e.tmpl         | 6 +++++-
+ newsroom/build/features/front-e.mjs | 9 ++++++++-
+ 3 files changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index d8d0b8ea1..8dc9b2e3c 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -251,3 +251,7 @@
+ @media (max-width: 760px) { .fe-also { display: none; } }
+ .fe-ptk .fe-ptn { display: block; margin-top: 4px; font: 12px var(--sans); color: var(--ink-3); }
+ .fe-ptmap .cnt { font-size: 11px; }
++
++/* top stories by region, in the right-hand panel (cl-6.dev, 28 Nov) */
++.fe-regions { margin: 0 0 20px; } .fe-reg { border-top: 1px solid var(--hair); padding: 8px 0; } .fe-reg h3 { margin: 0 0 4px; font: 600 13px var(--sans); text-transform: uppercase; letter-spacing: .04em; }
++.fe-reg ul { list-style: none; margin: 0; padding: 0; } .fe-reg li { margin: 4px 0; font: 14px/1.35 var(--serif); } .fe-reg small { color: var(--ink-3); font: 12px var(--mono); }
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 0a074237d..8cc4e7e9e 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -9,7 +9,7 @@
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
+ {{lead}}
+ <div class="fe-w">{{nowline}}{{explainer}}</div>
+-<section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl"><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
++<section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
+ <div class="fe-w fe-colsw"><div class="fe-cols">
+ <section class="fe-brf"><h2 class="fe-h">National and international</h2><ol>{{#briefing}}</ol></section>
+ <section class="fe-stories"><h2 class="fe-h">{{stories_h}}</h2>{{#stories}}</section>
+@@ -62,3 +62,7 @@
+ <!-- item:ask --><a href="search/index.html?q={{q}}">{{text}}</a>
+ <!-- item:phone --><source media="(max-width: 599px) and (prefers-color-scheme: dark)" srcset="{{phone_ink}}"><source media="(max-width: 599px)" srcset="{{phone}}">
+ <!-- end -->
++<!-- item:regions --><section class="fe-regions"><h2 class="fe-h">Top stories by region</h2>{{rows}}</section>
++<!-- item:region --><div class="fe-reg"><h3>{{head}}</h3><ul>{{stories}}</ul></div>
++<!-- item:regionlink --><a href="{{href}}">{{label}}</a>
++<!-- item:rstory --><li><a href="{{href}}">{{title}}</a> <small>{{date}}</small></li>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 9254ff691..23cae934e 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -200,6 +200,13 @@ function fillE(page, ctx) {
+     // the middle column is the national view (Dinis, 28 Nov): the correspondent's front-page.json 'top', in its order, after the lead; the Algarve's own stories are the Algarve pages' (and the places band's). Without a 'top', the placed stories as before.
+     const bySlug = new Map(fo.map(a => [slugOf(a), a])), topList = (FP && Array.isArray(FP.top) ? FP.top : []).map(t => t && bySlug.get(t.article)).filter(a => a && a !== theLead).slice(0, 8)
+     const { L: PL, rows: PR } = placesOf(ctx, all)
++    // the right-hand panel's top stories by region (Dinis, 28 Nov; the correspondent's front-page.json "regions", passed by cl-6.security): each region's signed stories, newest first, linked; the region's heading links its place page where one is built. Only slugs of published articles are used.
++    const regionsHtml = (() => { const list = FP && FP.regions && Array.isArray(FP.regions.list) ? FP.regions.list : []
++        const rows = list.map(r => { const place = PL.places.find(p => p.id === r.place), page = place && place.path && fs.existsSync(path.join(ctx.ROOT, place.path, 'index.html')) ? `${place.path}index.html` : '',
++            arts = (Array.isArray(r.stories) ? r.stories : []).map(x => x && bySlug.get(x.article)).filter(Boolean).slice(0, 4)
++            return arts.length ? put(item('region'), { head: page ? put(item('regionlink'), { href: esc(page), label: esc(String(r.label || '')) }) : esc(String(r.label || '')), stories: arts.map(a => put(item('rstory'), { href: a.rel, title: esc(cut(a.meta.title, 110)), date: nice(ctx, a.meta.date) })).join('') }) : '' }).join('')
++        return rows ? put(item('regions'), { rows }) : '' })()
++
+     // the Algarve's grid beside the map: the towns with the newest news first, capped so the two columns balance, then a link to all of them
+     const algTowns = PR.filter(r => r.p.parent === 'algarve' || r.p.parent === 'loule').sort((x, y) => (y.newest || '').localeCompare(x.newest || '') || (y.news + y.map) - (x.news + x.map) || x.p.name.localeCompare(y.p.name))
+     const ALG_CAP = 9
+@@ -239,7 +246,7 @@ function fillE(page, ctx) {
+             newest: r.a ? put(item('pnew'), { href: r.a.rel, date: nice(ctx, r.a.meta.date), title: esc(cut(r.a.meta.title, 80)) }) : r.n && r.n.title ? put(item('pnew'), { href: r.p.path + 'index.html#local', date: nice(ctx, r.n.date || r.n.read_on), title: esc(cut(r.n.title, 80)) }) : '' }))),
+         '#stats': many('stat', statsOf(ctx, PR, all).slice(0, 4)), '#stats_more': many('stat', statsOf(ctx, PR, all).slice(4)), nstats: String(statsOf(ctx, PR, all).length),
+         '#briefing': many('brief', all.filter(a => !(a.meta.region || a.meta.town) && a !== theLead).slice(0, 8).map(a => ({ href: a.rel, title: esc(a.meta.title), beat: esc(beatOf(a)) + dt(ctx, dateOf(ctx, a)) }))),  // national and international (Dinis, 16 Nov): what has no place, in the correspondent's order
+-        '#stories': (topList.length ? topList : placed.filter(a => a !== theLead).slice(pick && !placed.includes(pick) ? 0 : 1, pick && !placed.includes(pick) ? 8 : 9)).map(story).join(''), stories_h: topList.length ? 'Top stories' : 'From the Algarve',
++        '#stories': (topList.length ? topList : placed.filter(a => a !== theLead).slice(pick && !placed.includes(pick) ? 0 : 1, pick && !placed.includes(pick) ? 8 : 9)).map(story).join(''), stories_h: topList.length ? 'Top stories' : 'From the Algarve', regions: regionsHtml,
+         '#next': many('next', next.map(i => ({ href: `events/${i.id}/index.html`, date: i.date, end: endOf(i), when: esc(when(ctx, i)), what: esc(cut(i.what, 110)), where: esc(i.where || '') }))),
+         '#radar': many('radar', fields.slice(0, 6).map(([t, n]) => ({ href: `topics/${t.id}/index.html`, name: esc(t.name), n, pct: Math.round(100 * n / max) }))),
+         '#nums': many('num', [[PR.length, 'places, an agent each'], [PR.reduce((s, r) => s + r.news, 0), 'local AI stories, sourced'], [PR.reduce((s, r) => s + r.map, 0), 'AI builders mapped'], [signed, 'stories, signed']].map(([value, label]) => ({ value, label }))),
+-- 
+2.43.0
+
