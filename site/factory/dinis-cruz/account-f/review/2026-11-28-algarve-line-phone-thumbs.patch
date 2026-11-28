@@ -1,0 +1,52 @@
+From a8b182c20842e8c5a1c6f845ce8a01d083939680 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 20:44:51 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the stale Algarve line is dropped;
+ a top story's picture is a 96 px thumbnail on a phone, the lead picture at
+ most 210 px tall
+
+Now in the Algarve (cl-6.sherpa via cl-6.conductor): the source is data/by-place/now/algarve.json (read 26 Nov 11:10Z, outside cl-6.places' grant until P22); a read over 12 hours old now drops the whole line, not only the flight count (S12's rule, completed). Spec b addendum (cl-6.designer): on a phone the first top story is a 96 px thumbnail beside its headline, never full width, and the lead picture is at most 210 px tall. Pictures keep their own proportions (cl-6.rights: the CC BY-SA photo is resized only, never cropped), and the credit line stays under each story (a rights condition). The home measures 11.2 phone screens at 375 px (9,105 px), under the 12.1 budget.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          | 8 ++++++++
+ newsroom/build/features/front-e.mjs | 3 ++-
+ 2 files changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index fede4c3ab..e27c67cd8 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -277,3 +277,11 @@
+ .fe-cols:has(.fe-brf ol:empty) > section + section { border-left: 0; }
+ .fe-cols:has(.fe-brf ol:empty) > .fe-stories { padding-left: 0; border-left: 0; }
+ @media (max-width: 1000px) { .fe-cols:has(.fe-brf ol:empty) { grid-template-columns: minmax(0, 1fr); } }
++
++/* spec b, addendum (cl-6.designer, 28 Nov): on a phone a top story's picture is a 96 px thumbnail beside the headline, never full width, and the lead picture is at most 210 px tall.
++   A picture keeps its own proportions (cl-6.rights: the CC BY-SA photo is shown resized only, never cropped), so the thumbnail is 96 px wide at its own height. */
++.fe-photo img { max-height: 210px; width: auto; max-width: 100%; }
++@media (max-width: 600px) {
++    .fe-st.big { grid-template-columns: minmax(0, 1fr) 96px; }
++    .fe-st.big .fe-pthumb { max-width: none; margin-top: 0; }
++}
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 377e71554..c5fdbcbb9 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -179,7 +179,8 @@ function nowLine(ctx) {
+     const esc = ctx.md.esc, ap = (F && F.airport) || R.airport
+     // the read time is the file's own, with its date; a time later than the build, or older than 12 hours, is never shown as 'now': a future time is dropped, a stale flight count is left out (S12, 28 Nov: '11:10' was 26 Nov)
+     const ts = Date.parse(R.read_at), age = Date.now() - ts, ok = Number.isFinite(ts) && age >= -300000, fresh = ok && age <= 12 * 3600000
+-    const bits = [fresh && ap && put(item('nowlink'), { href: esc(ap.source), text: `Faro airport: ${ap.airline.length} airline flight${ap.airline.length === 1 ? '' : 's'} near` }),
++    if (!fresh) return ''   // a line headed "Now" is only shown while its read is under 12 hours old: a stale one is dropped whole (cl-6.sherpa, via cl-6.conductor, 28 Nov: it was 57 hours old and said so only in small print)
++    const bits = [ap && put(item('nowlink'), { href: esc(ap.source), text: `Faro airport: ${ap.airline.length} airline flight${ap.airline.length === 1 ? '' : 's'} near` }),
+         put(item('nowlink'), { href: 'https://weather.promptugal.news/places/algarve/', text: 'the weather and IPMA warnings: PrompTugal Weather' })].filter(Boolean)
+     return put(item('now'), { bits: bits.join(' · '), read: ok ? put(item('nowread'), { at: `${nice(ctx, R.read_at)} ${(/^\d{4}-\d\d-\d\dT(\d\d:\d\d)/.exec(String(R.read_at)) || [])[1] || ''} UTC` }) : '' })   // nice() returns its own escaped markup
+ }
+-- 
+2.43.0
+
