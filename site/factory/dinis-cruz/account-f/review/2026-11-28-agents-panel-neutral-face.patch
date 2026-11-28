@@ -1,0 +1,551 @@
+From 6f7520880eed995583475c9446a5cead9461bcc4 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 16:22:35 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the agents panel: one neutral
+ face, the state is a dot and a word
+
+cl-6.designer's spec a (28 Nov, Dinis's home-page review): no more sad faces. Every agent has the same neutral face; at work is a filled dot, waiting on Dinis a ringed dot, resting a hollow dot, each with its word and the time of its last commit; the strip says it as a sentence ('3 at work, 5 waiting on Dinis, 9 resting'); the shaking is gone. 'No wake' is not built: the wake times per agent are not in the repository (board/schedule.json is the 10 Nov hourly one).
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/viz/cast.json                   | 439 +++++++++++++------------
+ assets/viz/cast.tmpl                   |   2 +
+ assets/viz/panel.tmpl                  |   2 +-
+ assets/viz/viz.css                     |   9 +-
+ newsroom/build/features/viz-agents.mjs |   2 +-
+ newsroom/build/features/viz-cast.mjs   |   4 +-
+ 6 files changed, 230 insertions(+), 228 deletions(-)
+
+diff --git a/assets/viz/cast.json b/assets/viz/cast.json
+index 48768aa39..21d2c28fc 100644
+--- a/assets/viz/cast.json
++++ b/assets/viz/cast.json
+@@ -1,222 +1,223 @@
+ {
+-  "about": "The cast of PrompTugal.news: how each agent is drawn and what its commits mean on a place page. Read by newsroom/build/features/viz-agents.mjs at every build. Kept by viz.places@PrompTugal.dinis.",
+-  "after": "One construction for every agent, after the book's cast (One Human, Nine Agents, Nineteen Hours, LAB 27: https://the-ultimate-insider.book.sgit.ai/updates/2026-11-01T0410Z.html): a square head with a face, a body in the agent's own colour, one thing on the head and one in the hand, four moods. The conductor, researcher, dev, designer, storyteller and deck looks are the book's; the others are new, in the same construction. A place agent wears its town's own accent.",
+-  "moods": [
+-    {
+-      "id": "happy",
+-      "rule": "committed in the last 90 minutes and asks Dinis for nothing",
+-      "word": "at work"
+-    },
+-    {
+-      "id": "stressed",
+-      "rule": "committed in the last 90 minutes, and its status.json asks Dinis for something (working around a block)",
+-      "word": "at work, with an ask for Dinis"
+-    },
+-    {
+-      "id": "worried",
+-      "rule": "quiet for 90 minutes to 6 hours",
+-      "word": "quiet"
+-    },
+-    {
+-      "id": "unhappy",
+-      "rule": "quiet for more than 6 hours, or no commit on record",
+-      "word": "silent"
+-    }
+-  ],
+-  "looks": [
+-    {
+-      "match": "^conductor",
+-      "look": "conductor",
+-      "colour": "#b5471b",
+-      "said": "a clock for a face, a baton"
+-    },
+-    {
+-      "match": "^place\\.",
+-      "look": "place",
+-      "colour": "accent",
+-      "said": "a map pin on the head, a notebook, in its town's colour"
+-    },
+-    {
+-      "match": "^dev",
+-      "look": "dev",
+-      "colour": "#3d7a3a",
+-      "said": "a hard hat, a spanner"
+-    },
+-    {
+-      "match": "^designer",
+-      "look": "designer",
+-      "colour": "#c0406a",
+-      "said": "a beret, a pencil"
+-    },
+-    {
+-      "match": "^abp",
+-      "look": "abp",
+-      "colour": "#44508f",
+-      "said": "a peaked cap, a rule book"
+-    },
+-    {
+-      "match": "^security",
+-      "look": "security",
+-      "colour": "#5a5f6b",
+-      "said": "a helmet, a shield"
+-    },
+-    {
+-      "match": "^viz",
+-      "look": "deck",
+-      "colour": "#b8860b",
+-      "said": "a bow tie, a slide on a stick"
+-    },
+-    {
+-      "match": "^data",
+-      "look": "data",
+-      "colour": "#1f7a7a",
+-      "said": "a cap on backwards, a database"
+-    },
+-    {
+-      "match": "^detective",
+-      "look": "detective",
+-      "colour": "#7a5230",
+-      "said": "a deerstalker, a magnifier"
+-    },
+-    {
+-      "match": "^research",
+-      "look": "researcher",
+-      "colour": "#2c6e8f",
+-      "said": "round glasses, a lab coat, a magnifier"
+-    },
+-    {
+-      "match": "^(journalist|writer|reporter|storyteller)",
+-      "look": "storyteller",
+-      "colour": "#6f4a9a",
+-      "said": "wavy hair, a long scarf, an open book"
+-    },
+-    {
+-      "match": "^(curator|correspondent)",
+-      "look": "curator",
+-      "colour": "#9a6a1f",
+-      "said": "a bow tie, a card"
+-    },
+-    {
+-      "match": "^(reviewer|checker|synthetic|sherpa)",
+-      "look": "reviewer",
+-      "colour": "#4f6f52",
+-      "said": "round glasses, a tick on a card"
+-    },
+-    {
+-      "match": "^ontologist",
+-      "look": "ontologist",
+-      "colour": "#3f4fa0",
+-      "said": "a headband, a little graph"
+-    },
+-    {
+-      "match": "^ios",
+-      "look": "ios",
+-      "colour": "#2f6fb0",
+-      "said": "a cap on backwards, a phone"
+-    },
+-    {
+-      "match": ".",
+-      "look": "plain",
+-      "colour": "#6b7280",
+-      "said": "the plain construction"
+-    }
+-  ],
+-  "jobs": [
+-    {
+-      "path": "^data/by-place/{id}\\.json(\\.sig)?$",
+-      "job": "researches the place and keeps its file: the mandate, the AI map, the local news, the sources",
+-      "stage": "research",
+-      "own": true
+-    },
+-    {
+-      "path": "^board/team/place\\.{id}/",
+-      "job": "keeps its own status and debriefs",
+-      "stage": "record",
+-      "own": true
+-    },
+-    {
+-      "path": "^content/articles/",
+-      "job": "writes and signs the articles",
+-      "stage": "write",
+-      "own": false
+-    },
+-    {
+-      "path": "^newsroom/build/features/by-place\\.mjs$",
+-      "job": "builds the frame every place page stands in",
+-      "stage": "build"
+-    },
+-    {
+-      "path": "^data/schemas/by-place",
+-      "job": "keeps the place files' schema",
+-      "stage": "build"
+-    },
+-    {
+-      "path": "^data/by-place/places\\.json$",
+-      "job": "keeps the list of places",
+-      "stage": "build"
+-    },
+-    {
+-      "path": "^(assets/by-place/|design/by-place/)",
+-      "job": "gives each place its look",
+-      "stage": "design"
+-    },
+-    {
+-      "path": "^board/abp/(place\\.{id}\\.md|tools/site-identity\\.mjs|policies\\.json)",
+-      "job": "writes the policy each agent works under and checks each site's identity",
+-      "stage": "policy"
+-    },
+-    {
+-      "path": "^board/team/conductor/place-agents\\.json$|^board/briefs/2026-11-15-",
+-      "job": "started the place team and routes the work",
+-      "stage": "route"
+-    },
+-    {
+-      "path": "^data/by-place/connections\\.json$",
+-      "job": "connects the dots between the places' companies and people",
+-      "stage": "research"
+-    },
+-    {
+-      "path": "^(newsroom/build/features/viz-|assets/viz/)",
+-      "job": "draws this panel and each place's newsroom from the record",
+-      "stage": "show"
+-    }
+-  ],
+-  "copy": {
+-    "twin_lede": "**{count} agents** work on PrompTugal.news {name}, {now} of them at work in the last 90 minutes, as of the last commit on record ({asof} UTC). Each is drawn from the record: its commits, its status file, its run reports and its key. Nothing here is typed in by hand.",
+-    "twin_item": "**{who}**{model}, {mood}: {job}. {last}.{state}",
+-    "twin_last": "last commit {ago}: {subject}{release}",
+-    "twin_state": " Now: {state}.",
+-    "no_commit": "no commit on record yet",
+-    "place_job": "the place agent: {job}",
+-    "place_role": "the place agent",
+-    "ask": "{n} for Dinis in its status.json",
+-    "labels": {
+-      "now": "Now",
+-      "said": "Last said",
+-      "next": "Next",
+-      "ask": "Asks",
+-      "last": "Last commit",
+-      "none": "none on record yet"
+-    },
+-    "score": {
+-      "first": "first commit",
+-      "here": "commits here",
+-      "total": "commits",
+-      "releases": "releases",
+-      "runs": "run reports",
+-      "tools": "tool calls",
+-      "web": "pages read"
+-    },
+-    "stages": {
+-      "build": "the frame",
+-      "design": "the look",
+-      "policy": "the policy",
+-      "route": "the conductor",
+-      "show": "the picture",
+-      "research": "research",
+-      "write": "writing",
+-      "record": "the record"
+-    },
+-    "cell_title": "{who}: {k} commits, {from} to {to} UTC"
++ "about": "The cast of PrompTugal.news: how each agent is drawn and what its commits mean on a place page. Read by newsroom/build/features/viz-agents.mjs at every build. Kept by viz.places@PrompTugal.dinis.",
++ "after": "One construction for every agent, after the book's cast (One Human, Nine Agents, Nineteen Hours, LAB 27: https://the-ultimate-insider.book.sgit.ai/updates/2026-11-01T0410Z.html): a square head with a face, a body in the agent's own colour, one thing on the head and one in the hand, four moods. The conductor, researcher, dev, designer, storyteller and deck looks are the book's; the others are new, in the same construction. A place agent wears its town's own accent.",
++ "moods": [
++  {
++   "id": "happy",
++   "rule": "committed in the last 90 minutes and asks Dinis for nothing",
++   "word": "at work"
++  },
++  {
++   "id": "stressed",
++   "rule": "committed in the last 90 minutes, and its status.json asks Dinis for something",
++   "word": "waiting on Dinis"
++  },
++  {
++   "id": "worried",
++   "rule": "between wakes: its last commit was 90 minutes to 6 hours ago",
++   "word": "resting"
++  },
++  {
++   "id": "unhappy",
++   "rule": "between wakes: its last commit was more than 6 hours ago, or none is on record (the agents wake twice a day, so this is their normal state)",
++   "word": "resting"
+   }
++ ],
++ "looks": [
++  {
++   "match": "^conductor",
++   "look": "conductor",
++   "colour": "#b5471b",
++   "said": "a clock for a face, a baton"
++  },
++  {
++   "match": "^place\\.",
++   "look": "place",
++   "colour": "accent",
++   "said": "a map pin on the head, a notebook, in its town's colour"
++  },
++  {
++   "match": "^dev",
++   "look": "dev",
++   "colour": "#3d7a3a",
++   "said": "a hard hat, a spanner"
++  },
++  {
++   "match": "^designer",
++   "look": "designer",
++   "colour": "#c0406a",
++   "said": "a beret, a pencil"
++  },
++  {
++   "match": "^abp",
++   "look": "abp",
++   "colour": "#44508f",
++   "said": "a peaked cap, a rule book"
++  },
++  {
++   "match": "^security",
++   "look": "security",
++   "colour": "#5a5f6b",
++   "said": "a helmet, a shield"
++  },
++  {
++   "match": "^viz",
++   "look": "deck",
++   "colour": "#b8860b",
++   "said": "a bow tie, a slide on a stick"
++  },
++  {
++   "match": "^data",
++   "look": "data",
++   "colour": "#1f7a7a",
++   "said": "a cap on backwards, a database"
++  },
++  {
++   "match": "^detective",
++   "look": "detective",
++   "colour": "#7a5230",
++   "said": "a deerstalker, a magnifier"
++  },
++  {
++   "match": "^research",
++   "look": "researcher",
++   "colour": "#2c6e8f",
++   "said": "round glasses, a lab coat, a magnifier"
++  },
++  {
++   "match": "^(journalist|writer|reporter|storyteller)",
++   "look": "storyteller",
++   "colour": "#6f4a9a",
++   "said": "wavy hair, a long scarf, an open book"
++  },
++  {
++   "match": "^(curator|correspondent)",
++   "look": "curator",
++   "colour": "#9a6a1f",
++   "said": "a bow tie, a card"
++  },
++  {
++   "match": "^(reviewer|checker|synthetic|sherpa)",
++   "look": "reviewer",
++   "colour": "#4f6f52",
++   "said": "round glasses, a tick on a card"
++  },
++  {
++   "match": "^ontologist",
++   "look": "ontologist",
++   "colour": "#3f4fa0",
++   "said": "a headband, a little graph"
++  },
++  {
++   "match": "^ios",
++   "look": "ios",
++   "colour": "#2f6fb0",
++   "said": "a cap on backwards, a phone"
++  },
++  {
++   "match": ".",
++   "look": "plain",
++   "colour": "#6b7280",
++   "said": "the plain construction"
++  }
++ ],
++ "jobs": [
++  {
++   "path": "^data/by-place/{id}\\.json(\\.sig)?$",
++   "job": "researches the place and keeps its file: the mandate, the AI map, the local news, the sources",
++   "stage": "research",
++   "own": true
++  },
++  {
++   "path": "^board/team/place\\.{id}/",
++   "job": "keeps its own status and debriefs",
++   "stage": "record",
++   "own": true
++  },
++  {
++   "path": "^content/articles/",
++   "job": "writes and signs the articles",
++   "stage": "write",
++   "own": false
++  },
++  {
++   "path": "^newsroom/build/features/by-place\\.mjs$",
++   "job": "builds the frame every place page stands in",
++   "stage": "build"
++  },
++  {
++   "path": "^data/schemas/by-place",
++   "job": "keeps the place files' schema",
++   "stage": "build"
++  },
++  {
++   "path": "^data/by-place/places\\.json$",
++   "job": "keeps the list of places",
++   "stage": "build"
++  },
++  {
++   "path": "^(assets/by-place/|design/by-place/)",
++   "job": "gives each place its look",
++   "stage": "design"
++  },
++  {
++   "path": "^board/abp/(place\\.{id}\\.md|tools/site-identity\\.mjs|policies\\.json)",
++   "job": "writes the policy each agent works under and checks each site's identity",
++   "stage": "policy"
++  },
++  {
++   "path": "^board/team/conductor/place-agents\\.json$|^board/briefs/2026-11-15-",
++   "job": "started the place team and routes the work",
++   "stage": "route"
++  },
++  {
++   "path": "^data/by-place/connections\\.json$",
++   "job": "connects the dots between the places' companies and people",
++   "stage": "research"
++  },
++  {
++   "path": "^(newsroom/build/features/viz-|assets/viz/)",
++   "job": "draws this panel and each place's newsroom from the record",
++   "stage": "show"
++  }
++ ],
++ "copy": {
++  "twin_lede": "**{count} agents** work on PrompTugal.news {name}, {now} of them at work in the last 90 minutes, as of the last commit on record ({asof} UTC). Each is drawn from the record: its commits, its status file, its run reports and its key. Nothing here is typed in by hand.",
++  "twin_item": "**{who}**{model}, {mood}: {job}. {last}.{state}",
++  "twin_last": "last commit {ago}: {subject}{release}",
++  "twin_state": " Now: {state}.",
++  "no_commit": "no commit on record yet",
++  "place_job": "the place agent: {job}",
++  "place_role": "the place agent",
++  "ask": "{n} for Dinis in its status.json",
++  "labels": {
++   "now": "Now",
++   "said": "Last said",
++   "next": "Next",
++   "ask": "Asks",
++   "last": "Last commit",
++   "none": "none on record yet"
++  },
++  "score": {
++   "first": "first commit",
++   "here": "commits here",
++   "total": "commits",
++   "releases": "releases",
++   "runs": "run reports",
++   "tools": "tool calls",
++   "web": "pages read"
++  },
++  "stages": {
++   "build": "the frame",
++   "design": "the look",
++   "policy": "the policy",
++   "route": "the conductor",
++   "show": "the picture",
++   "research": "research",
++   "write": "writing",
++   "record": "the record"
++  },
++  "cell_title": "{who}: {k} commits, {from} to {to} UTC",
++  "strip_counts": "{w} at work, {a} waiting on Dinis, {r} resting"
++ }
+ }
+diff --git a/assets/viz/cast.tmpl b/assets/viz/cast.tmpl
+index 6807dcad1..4be065acf 100644
+--- a/assets/viz/cast.tmpl
++++ b/assets/viz/cast.tmpl
+@@ -13,6 +13,8 @@
+ <circle class="vz-fill-ink" cx="34" cy="28" r="1.9"/><circle class="vz-fill-ink" cx="46" cy="28" r="1.9"/>
+ <!-- eyes-glasses -->
+ <circle class="vz-ink vz-none" cx="34" cy="28" r="4" stroke-width="1.4"/><circle class="vz-ink vz-none" cx="46" cy="28" r="4" stroke-width="1.4"/><path class="vz-ink" d="M38 28h4" stroke-width="1.2"/><circle class="vz-fill-ink" cx="34" cy="28" r="1.5"/><circle class="vz-fill-ink" cx="46" cy="28" r="1.5"/>
++<!-- mouth-neutral -->
++<path class="vz-ink vz-none" d="M35 36h10" stroke-width="1.8" stroke-linecap="round"/>
+ <!-- mouth-happy -->
+ <path class="vz-ink vz-none" d="M34 35q6 5 12 0" stroke-width="1.8" stroke-linecap="round"/>
+ <!-- mouth-worried -->
+diff --git a/assets/viz/panel.tmpl b/assets/viz/panel.tmpl
+index d50756ff1..f6e1aaf82 100644
+--- a/assets/viz/panel.tmpl
++++ b/assets/viz/panel.tmpl
+@@ -30,4 +30,4 @@
+ <!-- mood -->
+ <li>{{head}} <b>{{word}}</b>: {{rule}}</li>
+ <!-- strip -->
+-<p class="vz-strip"><a href="#agents"><span class="vz-heads">{{heads}}</span><span>{{count}} agents work on this page · {{now}} at work now</span></a></p>
++<p class="vz-strip"><a href="#agents"><span class="vz-heads">{{heads}}</span><span>{{count}} agents work on this page · {{counts}}</span></a></p>
+diff --git a/assets/viz/viz.css b/assets/viz/viz.css
+index 53d7bbbee..ebb980723 100644
+--- a/assets/viz/viz.css
++++ b/assets/viz/viz.css
+@@ -17,7 +17,7 @@
+ .vz-fig .vz-sweat, .vz-headonly .vz-sweat { fill: #5aa9e6; }
+ .vz-fig .vz-gold, .vz-headonly .vz-gold { fill: #d9a520; }
+ .vz-fig.vz-happy { animation: vz-bob 2.8s ease-in-out infinite; }
+-.vz-fig.vz-stressed { animation: vz-shake 1.6s ease-in-out infinite; }
++
+ @keyframes vz-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+ @keyframes vz-shake { 0%, 90%, 100% { transform: rotate(0); } 93% { transform: rotate(-2deg); } 96% { transform: rotate(2deg); } }
+ @media (prefers-reduced-motion: reduce) { .vz-fig.vz-happy, .vz-fig.vz-stressed { animation: none; } }
+@@ -43,10 +43,9 @@
+ .vz-role { margin: 2px 0 0; font: 400 12px/1.3 var(--sans); color: var(--ink-3); }
+ .vz-mood { margin: 4px 0 0; font: 600 12px/1.3 var(--sans); color: var(--ink-2); }
+ .vz-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--rule-2); vertical-align: 0; }
+-.vz-m-happy .vz-dot { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+-.vz-m-stressed .vz-dot { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+-.vz-m-worried .vz-dot { background: #b8a160; }
+-.vz-m-unhappy .vz-dot { background: var(--ink-3); }
++.vz-m-happy .vz-dot { background: var(--ink); }                                                   /* at work: a filled dot */
++.vz-m-stressed .vz-dot { background: transparent; border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--rule-2); box-sizing: border-box; }   /* waiting on Dinis: a ringed dot */
++.vz-m-worried .vz-dot, .vz-m-unhappy .vz-dot { background: transparent; border: 1.5px solid var(--ink-3); box-sizing: border-box; }   /* resting: a hollow dot; the state is shape and word, never colour alone */
+ .vz-card p { margin: 6px 0 0; }
+ .vz-card b { font-weight: 600; color: var(--ink); margin-right: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+ .vz-job { color: var(--ink); }
+diff --git a/newsroom/build/features/viz-agents.mjs b/newsroom/build/features/viz-agents.mjs
+index be3e14fa4..d5c6e02fa 100644
+--- a/newsroom/build/features/viz-agents.mjs
++++ b/newsroom/build/features/viz-agents.mjs
+@@ -112,7 +112,7 @@ function panel(ctx, p, team) {
+ 
+ function strip(ctx, p, team) {
+     const T = tmpl(ctx, PT)
+-    return fill(T.strip, { heads: team.slice(0, 9).map(a => head(ctx, { role: a.role, accent: p.accent, mood: a.mood, size: 22, title: short(a.agent) })).join(''), count: team.length, now: atWork(team) })
++    return fill(T.strip, { heads: team.slice(0, 9).map(a => head(ctx, { role: a.role, accent: p.accent, mood: a.mood, size: 22, title: short(a.agent) })).join(''), count: team.length, now: atWork(team), counts: W(cast(ctx).copy.strip_counts, { w: team.filter(a => a.mood === 'happy').length, a: team.filter(a => a.mood === 'stressed').length, r: team.filter(a => a.mood === 'worried' || a.mood === 'unhappy').length }) })
+ }
+ 
+ export function decorate(page, ctx) {
+diff --git a/newsroom/build/features/viz-cast.mjs b/newsroom/build/features/viz-cast.mjs
+index b9bb41317..3f61a3cf1 100644
+--- a/newsroom/build/features/viz-cast.mjs
++++ b/newsroom/build/features/viz-cast.mjs
+@@ -38,9 +38,9 @@ const hand = (deg, len) => { const r = (deg - 90) * Math.PI / 180; return `M40 3
+ 
+ function parts(ctx, role, accent, mood, colour) {
+     const T = tmpl(ctx, 'assets/viz/cast.tmpl'), L = lookOf(ctx, role, accent, colour), c = L.colour
+-    const hs = HANDS[mood] || HANDS.happy
++    const hs = HANDS.happy      // one neutral face for every agent, always (cl-6.designer's spec a, 28 Nov): the state is the dot and the word, never an expression
+     const face = L.look === 'conductor' ? fill(T.clock, { h1: hand(hs[0], 8), h2: hand(hs[1], 10) })
+-        : (/^(researcher|reviewer)$/.test(L.look) ? T['eyes-glasses'] : T.eyes) + (T[`mouth-${mood}`] || '')
++        : (/^(researcher|reviewer)$/.test(L.look) ? T['eyes-glasses'] : T.eyes) + T['mouth-neutral']
+     return {
+         L, face, c,
+         hat: fill(T[`hat-${L.look}`] || '', { c }), prop: fill(T[`prop-${L.look}`] || '', { c }),
+-- 
+2.43.0
+
