@@ -1,0 +1,229 @@
+From 5802884d5dd82b80bb10326a087e2a058a285f1d Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 17:09:22 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: /newsroom/ is the journalists'
+ front page: five cards, a rail of counts; the old overview is
+ /newsroom/record/
+
+cl-6.designer's spec d (28 Nov, Dinis's home-page review): one sentence and a link to how each fact is checked; five cards (what we are writing now, where the facts come from, corrections and changes, who and what, for the press), the first open on a phone and all open from 700 px; the page list is the closed fold on a phone and a left rail from 1100 px, the counts a right rail. Public and plain: nothing that waits on Dinis, no id, session link, money or key; the press card says plainly that no contact channel is published. The first-days overview (agents at work, pipeline, build order) moves to /newsroom/record/.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/newsroom/front-words.json      | 42 ++++++++++++++++++
+ assets/newsroom/front.css             |  5 +++
+ assets/newsroom/front.js              |  2 +
+ assets/newsroom/front.tmpl            | 10 +++++
+ newsroom/build/features/newsroom.mjs  | 14 ++++--
+ newsroom/build/lib/newsroom-front.mjs | 63 +++++++++++++++++++++++++++
+ 6 files changed, 132 insertions(+), 4 deletions(-)
+ create mode 100644 assets/newsroom/front-words.json
+ create mode 100644 assets/newsroom/front.css
+ create mode 100644 assets/newsroom/front.js
+ create mode 100644 assets/newsroom/front.tmpl
+ create mode 100644 newsroom/build/lib/newsroom-front.mjs
+
+diff --git a/assets/newsroom/front-words.json b/assets/newsroom/front-words.json
+new file mode 100644
+index 000000000..730efab46
+--- /dev/null
++++ b/assets/newsroom/front-words.json
+@@ -0,0 +1,42 @@
++{
++ "about": "The words of /newsroom/, the journalists' front page (cl-6.designer's spec d of 28 Nov 2026, Dinis's home-page review). Read by newsroom/build/lib/newsroom-front.mjs.",
++ "title": "The newsroom",
++ "summary": "How PrompTugal.news is made, in public: what we are writing, where the facts come from, what changed, who made it and what the press can use.",
++ "lede": "The newsroom is the back end of PrompTugal.news, run by AI agents under a named human operator, Dinis Cruz. It shows the work so you can judge it.",
++ "trust": "Can I trust this? How each fact is checked",
++ "trust_href": "newsroom/verification/index.html",
++ "how": "How we work",
++ "how_href": "about/index.html",
++ "cards": {
++  "writing": { "title": "What we are writing now", "sum": "The front page and the desks' newest stories, each with where it stands: draft, published, signed." },
++  "facts": { "title": "Where the facts come from", "sum": "The public data sources we read and whether each is fresh, with a page per source." },
++  "changes": { "title": "Corrections and changes", "sum": "What changed on the site, newest first, with dates." },
++  "who": { "title": "Who and what", "sum": "The agents behind the newsroom and the line on every article that says who made it." },
++  "press": { "title": "For the press", "sum": "The logo, the brand guide, the licence on our text and images, and how to reach us." }
++ },
++ "w_signed": "published, signed",
++ "w_published": "published",
++ "w_draft": "draft",
++ "w_none": "Nothing listed yet.",
++ "facts_line": "{n} data sources: {f} fresh, {p} with a problem. Each source has its own page on data.promptugal.news, with its health, its runs and its files.",
++ "facts_all": "Every source and its health on the status page",
++ "facts_live": "The live view on data.promptugal.news",
++ "changes_note": "Each change is a release with a version number and a date; the full list is on the releases page.",
++ "changes_all": "Every release",
++ "who_line": "{n} agents, each with a role, a state and a home repository. Every article page says who made it: agent-written, signed, and with which key.",
++ "who_agents": "The agents and what each does",
++ "who_status": "What the agents are doing now, in public",
++ "who_record": "The record of the first days (4 and 5 Nov)",
++ "who_articles": "The articles, each with its signature",
++ "press_logo": "The wordmark, light and dark",
++ "press_mark": "The mark",
++ "press_guide": "The brand guide (PDF)",
++ "press_licence": "Our text and images are CC BY 4.0, and our code is Apache-2.0, unless a page says otherwise. Data keeps its publisher's own terms, shown on each source page.",
++ "press_contact": "No press contact channel is published yet. Until one is, nothing here asks you to write to a private address.",
++ "rail_title": "The newsroom in numbers",
++ "r_articles": "{n} articles published",
++ "r_signed": "{n} signed",
++ "r_agents": "{n} agents",
++ "r_data": "{n} data sources, {f} fresh",
++ "r_version": "Site version {v}"
++}
+diff --git a/assets/newsroom/front.css b/assets/newsroom/front.css
+new file mode 100644
+index 000000000..21271b9bb
+--- /dev/null
++++ b/assets/newsroom/front.css
+@@ -0,0 +1,5 @@
++/* /newsroom/, the journalists' front page (cl-6.designer's spec d): five cards, the first open on a phone, all open from 700 px (front.js); a rail of counts on the right, the page list on the left from 1100 px (status.css). */
++.nf-lede { font-size: 1.15rem; line-height: 1.5; margin: 0 0 8px; } .nf-links { margin: 0 0 16px; font: 600 14px var(--sans); }
++.nf-card { border: 1px solid var(--rule-2, #999); border-radius: 6px; margin: 0 0 12px; padding: 0 14px; } .nf-card > summary { cursor: pointer; padding: 12px 0; list-style: none; } .nf-card > summary b { display: block; font: 600 17px/1.3 var(--sans); } .nf-card > summary span { display: block; font: 14px/1.4 var(--sans); color: var(--ink-3); margin-top: 2px; }
++.nf-card[open] > summary { border-bottom: 1px solid var(--hair); margin-bottom: 8px; } .nf-card[open] { padding-bottom: 8px; }
++.nf-list { list-style: none; margin: 0 0 8px; padding: 0; } .nf-list li { padding: 7px 0; border-bottom: 1px solid var(--hair); overflow-wrap: anywhere; } .nf-list small { color: var(--ink-3); font: 12px var(--mono); }
+diff --git a/assets/newsroom/front.js b/assets/newsroom/front.js
+new file mode 100644
+index 000000000..7b38398fb
+--- /dev/null
++++ b/assets/newsroom/front.js
+@@ -0,0 +1,2 @@
++// /newsroom/: from 700 px every card is open (a closed fold is for a phone); under it the first stays open. No request, no storage.
++(function () { var q = window.matchMedia && window.matchMedia('(min-width: 700px)'); if (!q || !q.matches) return; var d = document.querySelectorAll('.nf-card'); for (var i = 0; i < d.length; i++) d[i].setAttribute('open', '') })()
+diff --git a/assets/newsroom/front.tmpl b/assets/newsroom/front.tmpl
+new file mode 100644
+index 000000000..5591185a6
+--- /dev/null
++++ b/assets/newsroom/front.tmpl
+@@ -0,0 +1,10 @@
++<!-- The markup of /newsroom/, the journalists' front page: newsroom/build/lib/newsroom-front.mjs fills the {{slots}}, every value already escaped. -->
++<!-- item:a --><a href="{{href}}">{{label}}</a>
++<!-- item:ext --><a href="{{href}}" target="_blank" rel="noopener">{{label}}</a>
++<!-- item:li --><li>{{text}}</li>
++<!-- item:ul --><ul class="nf-list">{{items}}</ul>
++<!-- item:liw --><li>{{link}} <small>{{note}}</small></li>
++<!-- item:lir --><li><b>{{v}}</b> <small>{{date}}</small> {{what}}</li>
++<!-- item:p --><p>{{text}}</p>
++<!-- item:card --><details class="nf-card" id="{{id}}"{{open}}><summary><b>{{title}}</b><span>{{sum}}</span></summary>{{body}}</details>
++<!-- item:page --><div class="ns-top nf-top">{{leftrail}}<aside class="ns-rail"><h2>{{rail_title}}</h2>{{rail}}</aside><div class="ns-main"><p class="nf-lede">{{lede}}</p><p class="nf-links">{{trust}} · {{how}}</p>{{cards}}</div></div>
+diff --git a/newsroom/build/features/newsroom.mjs b/newsroom/build/features/newsroom.mjs
+index 1b9af72d3..2a36dc54c 100644
+--- a/newsroom/build/features/newsroom.mjs
++++ b/newsroom/build/features/newsroom.mjs
+@@ -11,6 +11,7 @@
+ //                             team's site by newsroom/tools/desks-snapshot.mjs
+ //   ctx.store, ctx.graph()    the data;  REALITY.md, content/brief/09-*.md, newsroom/build/validate.js: read as text
+ import { statusMd, statusNav } from '../lib/newsroom-status.mjs'
++import { frontMd } from '../lib/newsroom-front.mjs'
+ import path from 'node:path'
+ import { esc, cell } from '../lib/markdown.mjs'
+ import { json } from '../lib/writers.mjs'
+@@ -47,8 +48,8 @@ const page = (b, p) => ({ ...p, rel: b.rel, type: 'site', layout: 'wide', assets
+ const crumbs = (...xs) => [['newsroom/index.html', 'Newsroom'], ...xs]
+ 
+ // ---------- the overview ----------
+-function overview(ctx, m) {
+-    const b = builder('newsroom/index.html'), counts = liveCounts(ctx, m), P = m.plan
++function recordPage(ctx, m) {
++    const b = builder('newsroom/record/index.html'), counts = liveCounts(ctx, m), P = m.plan
+     const brief9 = briefOrder(ctx)
+     const glance = d.glanceBox(`${ctx.HOST}, ${ctx.VERSION}, ${d.dayLabel(ctx.TODAY)}`, P.glance.map(g => ({ ...g, note: fillCounts(g.note, counts) })))
+     // agents at work
+@@ -113,7 +114,12 @@ function overview(ctx, m) {
+         `## What exists, and what does not yet {#reality}\n\n[REALITY.md](${REPO_URL}/blob/dev/REALITY.md) lists ${R.exists.length} things that exist. Not yet (${R.notYet.length}):\n\n${R.notYet.map(x => `- ${cell(x)}`).join('\n')}\n\n` +
+         `## The latest runs {#latest}\n\n| When | Who | What | Release |\n|---|---|---|---|\n${latest.map(r => `| [${d.when(r.when)}](${ctx.link(b.rel, runRel(r))}) | ${r.roster ? `[${d.short(r.by)}](${ctx.link(b.rel, agentRel(r.roster))})` : d.short(r.by === 'GitHub Actions' ? null : r.by)} | ${cell(r.what)} | ${r.release ? `[${r.release}](${ctx.link(b.rel, `newsroom/versions.html#${r.release}`)})` : r.source === 'desk-report' ? 'reported' : 'not yet'} |`).join('\n')}\n\n[Every run](${ctx.link(b.rel, 'newsroom/runs/index.html')}).\n\n` +
+         sourcesSection(ctx, b.rel, m)
+-    return page(b, { src: 'data/newsroom/plan.json', date: ctx.TODAY, title: 'The newsroom', crumbs: [[null, 'Newsroom']], summary: 'Every agent working on PrompTugal.news, every run, the plan and the data, live from the repository at every release: the status report of 5 November, drawn from data.', md })
++    return page(b, { src: 'data/newsroom/plan.json', date: ctx.TODAY, title: 'The record of the first days', crumbs: [['newsroom/index.html', 'Newsroom'], [null, 'The record']], summary: 'Every agent working on PrompTugal.news in its first days, every run, the plan and the data, drawn from the repository: the status report of 5 November.', md })
++}
++// the journalists' front page (cl-6.designer's spec d, 28 Nov 2026): one sentence and five cards, the page list a fold on a phone and a left rail from 1100 px; words assets/newsroom/front-words.json
++function overview(ctx) {
++    const b = builder('newsroom/index.html'), W = ctx.readJSON('assets/newsroom/front-words.json'), nav = statusNav(ctx, b, TABS)
++    return page(b, { src: 'assets/newsroom/front-words.json', title: W.title, crumbs: [[null, 'Newsroom']], summary: W.summary, md: b.raw(nav.top, `**Newsroom:** ${nav.md}`) + frontMd(ctx, b, nav) + '\n\n' + b.raw(nav.foot, ''), assets: { css: [...ASSETS.css, 'assets/newsroom/status.css', 'assets/newsroom/front.css'], js: [...ASSETS.js, 'assets/newsroom/front.js'] } })
+ }
+ const and = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`
+ function wrap(s, w) { const out = []; let cur = ''; for (const word of String(s).split(/\s+/)) { if ((cur + ' ' + word).trim().length > w) { out.push(cur.trim()); cur = word } else cur += ' ' + word } if (cur.trim()) out.push(cur.trim()); return out }
+@@ -424,7 +430,7 @@ export async function pages(ctx) {
+     const { loadFeatures } = await import('../lib/features.mjs')
+     FEATURES = await loadFeatures()
+     const m = model(ctx)
+-    return [overview(ctx, m), runsPage(ctx, m), agentsPage(ctx, m), activityPage(ctx), statusPage(ctx), ...m.agents.map(a => agentPage(ctx, m, a)), timelinePage(ctx, m), dataPage(ctx, m), workflowsPage(ctx, m), labPage(ctx, m)]
++    return [overview(ctx), recordPage(ctx, m), runsPage(ctx, m), agentsPage(ctx, m), activityPage(ctx), statusPage(ctx), ...m.agents.map(a => agentPage(ctx, m, a)), timelinePage(ctx, m), dataPage(ctx, m), workflowsPage(ctx, m), labPage(ctx, m)]
+ }
+ 
+ // the twin of a newsroom page: its markdown with each raw block's markdown in place (read at write time, after fill);
+diff --git a/newsroom/build/lib/newsroom-front.mjs b/newsroom/build/lib/newsroom-front.mjs
+new file mode 100644
+index 000000000..8fabb6c30
+--- /dev/null
++++ b/newsroom/build/lib/newsroom-front.mjs
+@@ -0,0 +1,63 @@
++// /newsroom/, the journalists' front page (cl-6.designer's spec d, 28 Nov 2026; Dinis's home-page review; cl-6.dev@PrompTugal.dinis): one sentence, five cards, a rail of counts. Public and plain: never what waits on Dinis,
++// no id, session link, money, key or private name, nothing from /admin/ (the status page's public mode is the model). Words: assets/newsroom/front-words.json; markup: assets/newsroom/front.tmpl; values: the published articles,
++// the status snapshot (assets/newsroom/status-snapshot.json), newsroom/versions.json. Every value goes through esc() or the cell().
++import fs from 'node:fs'
++import path from 'node:path'
++import { esc } from './markdown.mjs'
++import { plain, safeUrl } from './agent-text.mjs'
++
++const cell = s => plain(s).replace(/\*/g, '∗')
++const T = fs.readFileSync(new URL('../../../assets/newsroom/front.tmpl', import.meta.url), 'utf8')
++const item = n => (T.split(`<!-- item:${n} -->`)[1] || '').split('\n')[0]
++const put = (t, v) => t.replace(/\{\{([a-z_]+)\}\}/g, (m, k) => v[k] ?? '')
++const fill = (s, v) => String(s).replace(/\{([a-z_]+)\}/g, (m, k) => v[k] ?? '')
++const E = s => esc(cell(s))
++const rd = (ctx, f) => { try { return ctx.readJSON(f) } catch { return null } }
++const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
++const day = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(s || '')); return m ? `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}` : '' }
++// the routine lines of release.sh are not "changes" a reader wants: they are left out
++const ROUTINE = /^(c|b|d|a)\.maestro|accountant\.|snapshot brought up to date|derived data brought up to date|team's days brought up to date|translation memory|pt-PT memory|reading of |refresh readings/i
++
++// the articles, read from content/articles/*.md front matter (the page list is not built yet when this page is): the front page's lead and top first, then the newest; status draft or published, signed where a .sig is committed
++function articles(ctx) {
++    const dir = path.join(ctx.ROOT, 'content/articles'), fm = (h, k) => { const m = new RegExp(`^${k}:\\s*(.*)$`, 'm').exec(h); return m ? m[1].trim().replace(/^["']|["']$/g, '') : '' }
++    const all = fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => { const h = (/^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(path.join(dir, f), 'utf8')) || [])[1] || '', slug = f.replace(/\.md$/, '')
++        return { slug, title: fm(h, 'title'), date: fm(h, 'date'), status: fm(h, 'status'), signed: fs.existsSync(path.join(ctx.ROOT, 'articles', `${slug}.md.sig`)) } }).filter(a => a.title && /^\d{4}-\d\d-\d\d$/.test(a.date))
++    const FP = rd(ctx, 'desks/correspondent/front-page.json') || {}, picks = [FP.lead && FP.lead.article, ...((FP.top || []).map(t => t && t.article))].filter(Boolean), by = new Map(all.map(a => [a.slug, a]))
++    const first = picks.map(x => by.get(x)).filter(a => a && a.status === 'published'), seen = new Set(first.map(a => a.slug))
++    return [...first, ...all.filter(a => !seen.has(a.slug)).sort((x, y) => y.date.localeCompare(x.date) || x.slug.localeCompare(y.slug))]
++}
++
++export function frontMd(ctx, b, nav) {
++    const W = ctx.readJSON('assets/newsroom/front-words.json'), S = rd(ctx, 'assets/newsroom/status-snapshot.json') || {}, V = rd(ctx, 'newsroom/versions.json') || []
++    const root = h => /^https?:/.test(h) ? h : b.h(h), md = h => /^https?:/.test(h) ? h : b.h(h).replace(/index\.html(#|$)/, 'index.md$1').replace(/\.html(#|$)/, '.md$1')
++    const link = (href, label, ext) => put(item(ext ? 'ext' : 'a'), { href: esc(root(href)), label: esc(label) })
++    // 1. what we are writing now: the published stories in the front page's order, with where each stands
++    const ALL = articles(ctx), arts = ALL.slice(0, 8), artHref = a => `articles/${a.slug}.html`, wordOf = a => a.status !== 'published' ? W.w_draft : a.signed ? W.w_signed : W.w_published
++    const writing = arts.length ? put(item('ul'), { items: arts.map(a => put(item('liw'), { link: link(artHref(a), cell(a.title)), note: esc(`${day(a.date)} · ${wordOf(a)}`) })).join('') }) : put(item('p'), { text: esc(W.w_none) })
++    const writingMd = arts.map(a => `- [${cell(a.title)}](${md(artHref(a))}), ${day(a.date)}, ${wordOf(a)}`).join('\n') || W.w_none
++    // 2. where the facts come from: the data sources and their freshness, a page each on data.promptugal.news
++    const D = S.data && Array.isArray(S.data.datasets) ? S.data.datasets : []
++    const nF = D.filter(d => d.freshness === 'fresh').length, nP = D.filter(d => /problem|stale|late/.test(d.freshness || '')).length
++    const src = D.filter(d => /^[a-z0-9-]{2,60}$/.test(String(d.id || ''))).sort((x, y) => (x.freshness === 'fresh') - (y.freshness === 'fresh') || String(x.id).localeCompare(String(y.id))).slice(0, 12)
++    const facts = put(item('p'), { text: esc(fill(W.facts_line, { n: D.length, f: nF, p: nP })) }) + put(item('ul'), { items: src.map(d => put(item('liw'), { link: link(`https://data.promptugal.news/sources/${d.id}/`, cell(d.title || d.id), true), note: E(d.freshness) })).join('') }) +
++        put(item('p'), { text: `${link('newsroom/status/index.html#data', W.facts_all)} · ${link('https://data.promptugal.news/status/', W.facts_live, true)}` })
++    const factsMd = `${fill(W.facts_line, { n: D.length, f: nF, p: nP })}\n\n${src.map(d => `- [${cell(d.title || d.id)}](https://data.promptugal.news/sources/${d.id}/): ${cell(d.freshness)}`).join('\n')}\n\n[${W.facts_all}](${md('newsroom/status/index.html#data')})`
++    // 3. corrections and changes: the releases, newest first, without the routine hook lines
++    const rel = (Array.isArray(V) ? V : []).filter(v => v && v.version && !ROUTINE.test(String(v.what || ''))).slice(0, 8)
++    const changes = put(item('p'), { text: esc(W.changes_note) }) + put(item('ul'), { items: rel.map(v => put(item('lir'), { v: E(v.version), date: esc(day(v.date)), what: E(String(v.what || '').replace(/^[^:]*: /, '').slice(0, 160)) })).join('') }) + put(item('p'), { text: link('newsroom/versions.html', W.changes_all) })
++    const changesMd = `${W.changes_note}\n\n${rel.map(v => `- ${cell(v.version)}, ${day(v.date)}: ${cell(String(v.what || '').replace(/^[^:]*: /, '').slice(0, 160))}`).join('\n')}`
++    // 4. who and what
++    const nA = S.agents && Array.isArray(S.agents.items) ? S.agents.items.length : 0
++    const who = put(item('p'), { text: esc(fill(W.who_line, { n: nA })) }) + put(item('ul'), { items: [['newsroom/agents/index.html', W.who_agents], ['newsroom/status/index.html', W.who_status], ['newsroom/record/index.html', W.who_record], ['articles/index.html', W.who_articles]].map(([h, l]) => put(item('li'), { text: link(h, l) })).join('') })
++    const whoMd = `${fill(W.who_line, { n: nA })}\n\n- [${W.who_agents}](${md('newsroom/agents/index.html')})\n- [${W.who_status}](${md('newsroom/status/index.html')})\n- [${W.who_record}](${md('newsroom/record/index.html')})\n- [${W.who_articles}](${md('articles/index.html')})`
++    // 5. for the press: the brand's files (served), the licence, and the contact only where one is published (none)
++    const press = put(item('ul'), { items: [['assets/brand/promptugal-wordmark-light.svg', W.press_logo], ['assets/brand/mark.svg', W.press_mark], ['design/brand/Promptugal-Brand-Guide.pdf', W.press_guide]].map(([h, l]) => put(item('li'), { text: link(h, l) })).join('') }) + put(item('p'), { text: esc(W.press_licence) }) + put(item('p'), { text: esc(W.press_contact) })
++    const pressMd = `- [${W.press_logo}](${md('assets/brand/promptugal-wordmark-light.svg')})\n- [${W.press_mark}](${md('assets/brand/mark.svg')})\n- [${W.press_guide}](${md('design/brand/Promptugal-Brand-Guide.pdf')})\n\n${W.press_licence}\n\n${W.press_contact}`
++    const card = (k, html, md, open) => ({ html: put(item('card'), { id: k, open: open ? ' open' : '', title: esc(W.cards[k].title), sum: esc(W.cards[k].sum), body: html }), md: `## ${W.cards[k].title} {#${k}}\n\n${md}\n` })
++    const cards = [card('writing', writing, writingMd, true), card('facts', facts, factsMd), card('changes', changes, changesMd), card('who', who, whoMd), card('press', press, pressMd)]
++    const nPub = ALL.filter(a => a.status === 'published').length, nSigned = ALL.filter(a => a.signed).length
++    const rail = [fill(W.r_articles, { n: nPub }), fill(W.r_signed, { n: nSigned }), nA ? fill(W.r_agents, { n: nA }) : '', D.length ? fill(W.r_data, { n: D.length, f: nF }) : '', ctx.VERSION ? fill(W.r_version, { v: cell(ctx.VERSION) }) : ''].filter(Boolean)
++    const top = put(item('page'), { leftrail: nav ? nav.rail : '', lede: esc(W.lede), trust: link(W.trust_href, W.trust), how: link(W.how_href, W.how), cards: cards.map(c => c.html).join(''), rail_title: esc(W.rail_title), rail: put(item('ul'), { items: rail.map(x => put(item('li'), { text: esc(x) })).join('') }) })
++    return b.raw(top, `${W.lede}\n\n[${W.trust}](${md(W.trust_href)}) · [${W.how}](${md(W.how_href)})\n\n${cards.map(c => c.md).join('\n')}\n## ${W.rail_title}\n\n${rail.map(x => `- ${x}`).join('\n')}\n`)
++}
+-- 
+2.43.0
+
