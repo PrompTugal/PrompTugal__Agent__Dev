@@ -1,0 +1,82 @@
+From cd84f3452c003c8cd2562792cad84c1559c1582f Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 20:19:32 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home page after
+ cl-6.synthetic's reading of v0.1.2455 (N7, N8, N9)
+
+N7: the briefing list no longer repeats the stories that Top stories already shows (the same eight appeared twice, 2,500 px of repeats on a phone). N8: the empty Your reading shows the heading, the privacy note and one line, without the faint sample graph that read as a hole with a stray line. N9: the AI-made label sits under a thumbnail, no longer over it, so a chart's number is never covered. The body of no story, the data and the order are changed.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          | 11 +++++++++--
+ assets/meter/meter.js               |  3 +--
+ newsroom/build/features/front-e.mjs |  2 +-
+ 3 files changed, 11 insertions(+), 5 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index 067a6dc72..fede4c3ab 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -76,7 +76,7 @@
+ .fe-st.big h3 { font-size: 32px; }
+ .fe-thumb { position: relative; display: block; align-self: start; }
+ .fe-thumb img { display: block; width: 100%; height: auto; border: 1px solid var(--hair); }
+-.fe-thumb span { position: absolute; left: 4px; bottom: 4px; font: 500 12px var(--mono); background: rgba(18, 19, 23, .78); color: #fff; padding: 1px 5px; border-radius: 3px; }
++.fe-thumb span { display: block; font: 500 12px var(--mono); color: var(--ink-3); padding: 3px 0 0; }  /* under the picture, never over it (cl-6.synthetic N9) */
+ .fe-nx li { padding: 10px 0; border-bottom: 1px solid var(--hair); font: 15px/1.3 var(--serif); }
+ .fe-nx time { display: table; font: 700 11px var(--mono); background: var(--fe-band); color: var(--fe-on-band); padding: 2px 6px; border-radius: 3px; margin-bottom: 4px; }
+ .fe-more { font: 500 13px var(--sans); margin: 10px 0 0; color: var(--ink-3); }
+@@ -258,7 +258,7 @@
+ 
+ /* "Your reading" (spec c): the reader's own graph, drawn in this browser; empty state with a faint sample */
+ .fe-reading:empty { display: none; } .fe-reading { margin: 0 0 20px; } .fe-rd-note { font: 13px/1.4 var(--sans); color: var(--ink-3); margin: 0 0 8px; } .fe-rd-count { font: 600 13px var(--sans); margin: 6px 0; }
+-.fe-reading .nr-graph { width: 100%; height: auto; max-height: 280px; } .fe-rd-sample { opacity: .35; } .fe-rd-sample circle { fill: none; stroke: var(--ink-3); stroke-width: 2; } .fe-rd-empty { font: 600 14px var(--sans); margin: 4px 0; }
++.fe-reading .nr-graph { width: 100%; height: auto; max-height: 280px; } .fe-rd-empty { font: 600 14px var(--sans); margin: 4px 0; }
+ .fe-rd-top { margin: 4px 0 8px; padding-inline-start: 20px; font: 13px/1.4 var(--sans); } .fe-rd-acts { font: 13px var(--sans); margin: 4px 0; } .fe-rd-acts .btn { font-size: 13px; }
+ 
+ /* licensed pictures (spec b): the credit is 12 px mono under the image; a picture keeps its own proportions (resized, never cropped) */
+@@ -270,3 +270,10 @@
+ .fe-cr { font: 12px/1.4 var(--mono); }
+ .fe-cr a { color: inherit; }
+ .fe-st.big .fe-pthumb { max-width: 360px; margin-top: 10px; }
++
++/* the briefing column is only what "Top stories" does not already show (cl-6.synthetic N7); with none left it goes and the other two share the row */
++.fe-brf:has(ol:empty) { display: none; }
++.fe-cols:has(.fe-brf ol:empty) { grid-template-columns: minmax(0, 1fr) 300px; }
++.fe-cols:has(.fe-brf ol:empty) > section + section { border-left: 0; }
++.fe-cols:has(.fe-brf ol:empty) > .fe-stories { padding-left: 0; border-left: 0; }
++@media (max-width: 1000px) { .fe-cols:has(.fe-brf ol:empty) { grid-template-columns: minmax(0, 1fr); } }
+diff --git a/assets/meter/meter.js b/assets/meter/meter.js
+index 21701cf33..4e9f2c4ce 100644
+--- a/assets/meter/meter.js
++++ b/assets/meter/meter.js
+@@ -328,8 +328,7 @@
+             var fig = readingGraph(log, { W: 300, H: 240, cap: 40, quiet: true })
+             el.append(h('h2', { class: 'fe-h' }, el.dataset.title), h('p', { class: 'fe-rd-note' }, el.dataset.note))
+             if (!fig) {
+-                el.append(h('p', { class: 'fe-rd-empty' }, el.dataset.empty), h('svg', { class: 'nr-graph fe-rd-sample', viewBox: '0 0 300 120', 'aria-hidden': 'true' }))
+-                var NS = 'http://www.w3.org/2000/svg', sam = el.querySelector('.fe-rd-sample'); [[60, 60], [150, 30], [150, 90], [240, 60], [110, 60]].forEach(function (c, i) { var e = document.createElementNS(NS, i < 4 ? 'circle' : 'circle'); e.setAttribute('cx', c[0]); e.setAttribute('cy', c[1]); e.setAttribute('r', i === 4 ? 9 : 6); sam.append(e) })
++                el.append(h('p', { class: 'fe-rd-empty' }, el.dataset.empty))
+                 return
+             }
+             var st = fig.stats, top = h('ol', { class: 'fe-rd-top' }, st.top.map(function (t) { return h('li', {}, t.title + ' (' + t.n + ')') }))
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index f118d840e..289f9d0e0 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -256,7 +256,7 @@ function fillE(page, ctx) {
+         '#places': many('place', algTowns.slice(0, ALG_CAP).map(r => ({ href: r.p.path + 'index.html', name: esc(r.p.name), counts: `${r.news} stories · ${r.map} on the AI map`, about: esc(r.about),
+             newest: r.a ? put(item('pnew'), { href: r.a.rel, date: nice(ctx, r.a.meta.date), title: esc(cut(r.a.meta.title, 80)) }) : r.n && r.n.title ? put(item('pnew'), { href: r.p.path + 'index.html#local', date: nice(ctx, r.n.date || r.n.read_on), title: esc(cut(r.n.title, 80)) }) : '' }))),
+         '#stats': many('stat', statsOf(ctx, PR, all).slice(0, 4)), '#stats_more': many('stat', statsOf(ctx, PR, all).slice(4)), nstats: String(statsOf(ctx, PR, all).length),
+-        '#briefing': many('brief', all.filter(a => !(a.meta.region || a.meta.town) && a !== theLead).slice(0, 8).map(a => ({ href: a.rel, title: esc(a.meta.title), beat: esc(beatOf(a)) + dt(ctx, dateOf(ctx, a)) }))),  // national and international (Dinis, 16 Nov): what has no place, in the correspondent's order
++        '#briefing': many('brief', all.filter(a => !(a.meta.region || a.meta.town) && a !== theLead && !topList.includes(a)).slice(0, 8).map(a => ({ href: a.rel, title: esc(a.meta.title), beat: esc(beatOf(a)) + dt(ctx, dateOf(ctx, a)) }))),  // national and international (Dinis, 16 Nov): what has no place, in the correspondent's order
+         '#stories': (topList.length ? topList : placed.filter(a => a !== theLead).slice(pick && !placed.includes(pick) ? 0 : 1, pick && !placed.includes(pick) ? 8 : 9)).map(story).join(''), stories_h: topList.length ? 'Top stories' : 'From the Algarve', regions: regionsHtml,
+         '#next': many('next', next.map(i => ({ href: `events/${i.id}/index.html`, date: i.date, end: endOf(i), when: esc(when(ctx, i)), what: esc(cut(i.what, 110)), where: esc(i.where || '') }))),
+         '#radar': many('radar', fields.slice(0, 6).map(([t, n]) => ({ href: `topics/${t.id}/index.html`, name: esc(t.name), n, pct: Math.round(100 * n / max) }))),
+-- 
+2.43.0
+
