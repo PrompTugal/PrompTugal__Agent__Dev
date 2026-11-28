@@ -1,0 +1,36 @@
+From 4fcf953acf4631a3158cf8dd755b0c5d7dc48cd3 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 17:37:22 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the reading graph links a page
+ only when its path is this site's
+
+cl-6.security's nit on the reading panel: readingGraph put the logged path into a link unchecked, and a log merged from another device through the vault could carry a non-path value. A page is now a link only when its path matches /^\/(?!\/)/ (a path on this site, never //host, a scheme or javascript:); otherwise the dot is drawn without a link. Checked in a browser with //evil.example/x, javascript:alert(1) and https://evil.example/ in the log: no link for any.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/meter/meter.js | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/assets/meter/meter.js b/assets/meter/meter.js
+index 7d5c62a92..a4d849113 100644
+--- a/assets/meter/meter.js
++++ b/assets/meter/meter.js
+@@ -302,8 +302,9 @@
+                 g.append(sv('g', {}, [sv('circle', { cx: n.x.toFixed(1), cy: n.y.toFixed(1), r: 7, fill: '#f6f3ec', stroke: '#121317', 'stroke-width': 1.5 }), t]))
+             } else {
+                 var tt = sv('title', {}); tt.textContent = n.title
+-                var a = sv('a', { href: n.href }, [sv('circle', { cx: n.x.toFixed(1), cy: n.y.toFixed(1), r: 5, fill: KIND_COLOUR[n.kind] || '#3f424a' }), tt])
+-                g.append(a)
++                var dot = sv('circle', { cx: n.x.toFixed(1), cy: n.y.toFixed(1), r: 5, fill: KIND_COLOUR[n.kind] || '#3f424a' })
++                // a page is a link only when its path is one of this site's (a log merged from another device could carry anything): /x, never //host
++                g.append(/^\/(?!\/)/.test(String(n.href)) ? sv('a', { href: n.href }, [dot, tt]) : sv('g', {}, [dot, tt]))
+             }
+         })
+         var deg = {}; links.forEach(function (l) { if (l[2] === 'c') deg[l[1].id] = (deg[l[1].id] || 0) + 1 })
+-- 
+2.43.0
+
