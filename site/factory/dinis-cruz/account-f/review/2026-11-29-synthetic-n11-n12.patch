@@ -1,0 +1,166 @@
+From 3ec2b55a7e7bbd6c178026900576474bdcf9edcb Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 20:18:42 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the provenance line counts only a
+ story's sources; the newsroom card lists the stories' real updates and
+ corrections (cl-6.synthetic N11, N12)
+
+N12: 'Collected 4 outside sources linked, on 4 sites' counted the CC BY licence and the site's repository; a source is now an outside page that is not the site's own pages, the licence or the site's repository (the gigafactory story reads 2 sources, 2 sites). N11: the newsroom front page's Corrections and changes card listed only release lines; it now lists, first, the update and correction notes at the top of published stories (title, date, the note's first sentence, read from the article), then the releases as before. Tests for both.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/newsroom/front-words.json              |  3 ++-
+ newsroom/build/features/data-provenance.mjs   | 10 ++++++++-
+ newsroom/build/lib/newsroom-front.mjs         | 21 ++++++++++++++-----
+ newsroom/build/tests/test_newsroom_front.mjs  | 10 ++++++++-
+ .../build/tests/test_provenance_sources.mjs   | 17 +++++++++++++++
+ 5 files changed, 53 insertions(+), 8 deletions(-)
+ create mode 100644 newsroom/build/tests/test_provenance_sources.mjs
+
+diff --git a/assets/newsroom/front-words.json b/assets/newsroom/front-words.json
+index 617068f4d..5c65ff959 100644
+--- a/assets/newsroom/front-words.json
++++ b/assets/newsroom/front-words.json
+@@ -18,7 +18,7 @@
+   },
+   "changes": {
+    "title": "Corrections and changes",
+-   "sum": "What changed on the site, newest first, with dates."
++   "sum": "Updates and corrections to stories, and what changed on the site, newest first, with dates."
+   },
+   "who": {
+    "title": "Who and what",
+@@ -35,6 +35,7 @@
+  "facts_line": "{n} data sources: {f} fresh, {p} with a problem. Each source has its own page on data.promptugal.news, with its health, its runs and its files.",
+  "facts_all": "Every source and its health on the status page",
+  "facts_live": "The live view on data.promptugal.news",
++ "updates_note": "Updates and corrections the newsroom has put at the top of a published story, newest first.",
+  "changes_note": "Each change is a release with a version number and a date; the full list is on the releases page.",
+  "changes_all": "Every release",
+  "who_line": "{n} agents, each with a role, a state and a home repository. Every article page says who made it: agent-written, signed, and with which key.",
+diff --git a/newsroom/build/features/data-provenance.mjs b/newsroom/build/features/data-provenance.mjs
+index ba42a4024..0f0051038 100644
+--- a/newsroom/build/features/data-provenance.mjs
++++ b/newsroom/build/features/data-provenance.mjs
+@@ -90,6 +90,13 @@ function badges(html, ctx, rel, p) {
+     return html
+ }
+ 
++const OWN_HOST = /(^|\.)promptugal\.news$/i
++export function isSource(u, license) {
++    let x; try { x = new URL(u) } catch { return false }
++    const same = String(license || '').replace(/\/$/, '') === u.replace(/\/$/, '')
++    return !(OWN_HOST.test(x.hostname) || same || /(^|\.)creativecommons\.org$/i.test(x.hostname) || (/^(www\.)?github\.com$/i.test(x.hostname) && /^\/PrompTugal(\/|$)/i.test(x.pathname)))
++}
++
+ // ---- the article's box
+ function articleBox(ctx, page) {
+     const { W, byUrl } = state(ctx), slug = page.rel.replace(/^articles\/|\.html$/g, ''), src = `content/articles/${slug}.md`
+@@ -97,7 +104,8 @@ function articleBox(ctx, page) {
+     let sig = W.pv_art_unsigned
+     try { const fp = ctx.readJSON(`articles/${slug}.md.sig`).fingerprint, k = keysOf(ctx).find(x => x.bundle && x.bundle.signing_fingerprint === fp)
+         sig = fillT(W.pv_art_signed, { key: k ? k.id : fp, who: k ? k.agent || '' : '' }) } catch {}
+-    const links = [...new Set([...String(page.md || '').matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map(x => x[1]))]
++    // a source is an outside page the story read: not the site's own pages, not the licence, not the site's repository (cl-6.synthetic N12: 4 links, 2 sources)
++    const links = [...new Set([...String(page.md || '').matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map(x => x[1]))].filter(u => isSource(u, m.license))
+     const caps = links.map(u => byUrl.get(u)).filter(c => c && c.ok)
+     const lines = [
+         `**${W.pv_made}** ${m.author || ''}, ${m.date ? dmy(String(m.date)) : ''}${h ? `; ${h.first ? fillT(W.pv_art_git, { first: h.first.at, who: h.first.who || '', n: h.count, last: h.last.at }) : fillT(W.pv_last, { last: h.last.at, who: h.last.who || '' })}` : ''}`,
+diff --git a/newsroom/build/lib/newsroom-front.mjs b/newsroom/build/lib/newsroom-front.mjs
+index 2d747cc41..b7ee7c003 100644
+--- a/newsroom/build/lib/newsroom-front.mjs
++++ b/newsroom/build/lib/newsroom-front.mjs
+@@ -25,11 +25,20 @@ export function publicChanges(V) {
+         return v && v.version && OWN.test(String(v.by || '')) && !/^Merge /.test(text) && !NEVER.test(text) && !ROUTINE.test(text) }).slice(0, 8)
+ }
+ 
++// an update or correction note: the article's first block under the front matter, "> **Update, 27 November 2026.** ..." (cl-6.synthetic N11: the real corrections belong in the card)
++const MONTHS = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 }
++export function updateNote(text) {
++    const m = /^---\n[\s\S]*?\n---\n+> \*\*(Update|Correction)[^*]*?(\d{1,2}) ([A-Za-z]+) (\d{4})[^*]*\*\*\s*([^\n]*)/.exec(String(text || '')); if (!m || !MONTHS[m[3].toLowerCase()]) return null
++    const iso = `${m[4]}-${String(MONTHS[m[3].toLowerCase()]).padStart(2, '0')}-${m[2].padStart(2, '0')}`
++    const first = m[5].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*_`>]/g, '').trim().split(/(?<=[.!?])\s/)[0] || ''
++    return { kind: m[1].toLowerCase(), date: iso, text: first.length > 160 ? first.slice(0, 159).replace(/\s+\S*$/, '') + '…' : first }
++}
++
+ // the articles, read from content/articles/*.md front matter (the page list is not built yet when this page is): the front page's lead and top first, then the newest; status draft or published, signed where a .sig is committed
+ function articles(ctx) {
+     const dir = path.join(ctx.ROOT, 'content/articles'), fm = (h, k) => { const m = new RegExp(`^${k}:\\s*(.*)$`, 'm').exec(h); return m ? m[1].trim().replace(/^["']|["']$/g, '') : '' }
+-    const all = fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => { const h = (/^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(path.join(dir, f), 'utf8')) || [])[1] || '', slug = f.replace(/\.md$/, '')
+-        return { slug, title: fm(h, 'title'), date: fm(h, 'date'), status: fm(h, 'status'), signed: fs.existsSync(path.join(ctx.ROOT, 'articles', `${slug}.md.sig`)) } }).filter(a => a.title && /^\d{4}-\d\d-\d\d$/.test(a.date))
++    const all = fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => { const txt = fs.readFileSync(path.join(dir, f), 'utf8'), h = (/^---\n([\s\S]*?)\n---/.exec(txt) || [])[1] || '', slug = f.replace(/\.md$/, '')
++        return { slug, title: fm(h, 'title'), date: fm(h, 'date'), status: fm(h, 'status'), upd: updateNote(txt), signed: fs.existsSync(path.join(ctx.ROOT, 'articles', `${slug}.md.sig`)) } }).filter(a => a.title && /^\d{4}-\d\d-\d\d$/.test(a.date))
+     const FP = rd(ctx, 'desks/correspondent/front-page.json') || {}, picks = [FP.lead && FP.lead.article, ...((FP.top || []).map(t => t && t.article))].filter(Boolean), by = new Map(all.map(a => [a.slug, a]))
+     const first = picks.map(x => by.get(x)).filter(a => a && a.status === 'published'), seen = new Set(first.map(a => a.slug))
+     return [...first, ...all.filter(a => !seen.has(a.slug)).sort((x, y) => y.date.localeCompare(x.date) || x.slug.localeCompare(y.slug))]
+@@ -51,9 +60,11 @@ export function frontMd(ctx, b, nav) {
+         put(item('p'), { text: `${link('newsroom/status/index.html#data', W.facts_all)} · ${link('https://data.promptugal.news/status/', W.facts_live, true)}` })
+     const factsMd = `${fill(W.facts_line, { n: D.length, f: nF, p: nP })}\n\n${src.map(d => `- [${cell(d.title || d.id)}](https://data.promptugal.news/sources/${d.id}/): ${cell(d.freshness)}`).join('\n')}\n\n[${W.facts_all}](${md('newsroom/status/index.html#data')})`
+     // 3. corrections and changes: the releases, newest first, without the routine hook lines
+-    const rel = publicChanges(V)
+-    const changes = put(item('p'), { text: esc(W.changes_note) }) + put(item('ul'), { items: rel.map(v => put(item('lir'), { v: E(v.version), date: esc(day(v.date)), what: E(String(v.what || '').replace(/^[^:]*: /, '').slice(0, 160)) })).join('') }) + put(item('p'), { text: link('newsroom/versions.html', W.changes_all) })
+-    const changesMd = `${W.changes_note}\n\n${rel.map(v => `- ${cell(v.version)}, ${day(v.date)}: ${cell(String(v.what || '').replace(/^[^:]*: /, '').slice(0, 160))}`).join('\n')}`
++    const rel = publicChanges(V), UPD = ALL.filter(a => a.upd).sort((x, y) => y.upd.date.localeCompare(x.upd.date) || x.slug.localeCompare(y.slug)).slice(0, 8)
++    const updList = UPD.length ? put(item('p'), { text: esc(W.updates_note) }) + put(item('ul'), { items: UPD.map(a => put(item('liw'), { link: link(artHref(a), cell(a.title)), note: esc(`${day(a.upd.date)} · ${a.upd.text}`) })).join('') }) : ''
++    const updMd = UPD.length ? `${W.updates_note}\n\n${UPD.map(a => `- [${cell(a.title)}](${md(artHref(a))}), ${day(a.upd.date)}: ${cell(a.upd.text)}`).join('\n')}\n\n` : ''
++    const changes = updList + put(item('p'), { text: esc(W.changes_note) }) + put(item('ul'), { items: rel.map(v => put(item('lir'), { v: E(v.version), date: esc(day(v.date)), what: E(String(v.what || '').replace(/^[^:]*: /, '').slice(0, 160)) })).join('') }) + put(item('p'), { text: link('newsroom/versions.html', W.changes_all) })
++    const changesMd = `${updMd}${W.changes_note}\n\n${rel.map(v => `- ${cell(v.version)}, ${day(v.date)}: ${cell(String(v.what || '').replace(/^[^:]*: /, '').slice(0, 160))}`).join('\n')}`
+     // 4. who and what
+     const nA = S.agents && Array.isArray(S.agents.items) ? S.agents.items.length : 0
+     const who = put(item('p'), { text: esc(fill(W.who_line, { n: nA })) }) + put(item('ul'), { items: [['newsroom/agents/index.html', W.who_agents], ['newsroom/status/index.html', W.who_status], ['newsroom/record/index.html', W.who_record], ['articles/index.html', W.who_articles]].map(([h, l]) => put(item('li'), { text: link(h, l) })).join('') })
+diff --git a/newsroom/build/tests/test_newsroom_front.mjs b/newsroom/build/tests/test_newsroom_front.mjs
+index 3a910047e..7b0080ead 100644
+--- a/newsroom/build/tests/test_newsroom_front.mjs
++++ b/newsroom/build/tests/test_newsroom_front.mjs
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env node
+ /* test_newsroom_front.mjs: the changes card shows only the site's own team's releases and never what the page says it never shows.   node newsroom/build/tests/test_newsroom_front.mjs */
+-import { publicChanges } from '../lib/newsroom-front.mjs'
++import { publicChanges, updateNote } from '../lib/newsroom-front.mjs'
+ let bad = 0
+ const t = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`FAIL ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`) } }
+ const OWN = 'cl-6.dev@PrompTugal.dinis', v = (what, by = OWN, n = 1) => ({ version: `v0.1.${n}`, date: '2026-11-28', by, what: `${by}: ${what}` })
+@@ -14,5 +14,13 @@ const lines = [keep,
+ t('only the clean line of the site\'s own team survives', publicChanges(lines).map(x => x.version), ['v0.1.1'])
+ t('a merge, another team, a maestro line and each never-word are each dropped', lines.length - 1 - publicChanges(lines).length >= 14, true)
+ t('not an array: nothing', publicChanges(null), [])
++// the update notes (cl-6.synthetic N11)
++const art = n => `---\ntitle: "x"\n---\n${n}\nBody.`
++t('an update note: its date and first sentence', updateNote(art('> **Update, 27 November 2026.** The article read the [paper](https://x.org/a) from its abstract. More text follows.')), { kind: 'update', date: '2026-11-27', text: 'The article read the paper from its abstract.' })
++t('a correction note', updateNote(art('> **Correction, 3 December 2026.** A figure was wrong.')).kind, 'correction')
++t('no note: none', updateNote(art('A plain first paragraph.')), null)
++t('a note that is not first is not read', updateNote(art('Intro.\n\n> **Update, 1 January 2026.** Late.')), null)
++t('an unknown month: none', updateNote(art('> **Update, 3 Smarch 2026.** x')), null)
++t('a long first sentence is cut', updateNote(art('> **Update, 1 March 2026.** ' + 'word '.repeat(60) + '.')).text.length <= 160, true)
+ if (bad) { console.error(`${bad} failed`); process.exit(1) }
+ console.log('test_newsroom_front: OK')
+diff --git a/newsroom/build/tests/test_provenance_sources.mjs b/newsroom/build/tests/test_provenance_sources.mjs
+new file mode 100644
+index 000000000..0ca2c31cf
+--- /dev/null
++++ b/newsroom/build/tests/test_provenance_sources.mjs
+@@ -0,0 +1,17 @@
++#!/usr/bin/env node
++/* test_provenance_sources.mjs: the provenance line counts only the story's sources, not its licence, its own site's pages or the site's repository.   node newsroom/build/tests/test_provenance_sources.mjs */
++import { isSource } from '../features/data-provenance.mjs'
++let bad = 0
++const t = (what, got, want) => { if (got !== want) { bad++; console.error(`FAIL ${what}: ${got}, want ${want}`) } }
++const L = 'https://creativecommons.org/licenses/by/4.0/'
++t('a government page is a source', isSource('https://portugal.gov.pt/en/news', L), true)
++t('another repository is a source', isSource('https://github.com/other/repo', L), true)
++t('the licence is not', isSource(L, L), false)
++t('the licence without its slash is not', isSource('https://creativecommons.org/licenses/by/4.0', L), false)
++t('any Creative Commons page is not', isSource('https://creativecommons.org/licenses/by-sa/4.0/', L), false)
++t('the site\'s repository is not', isSource('https://github.com/PrompTugal/PrompTugal__News__Website', L), false)
++t('the site\'s own page is not', isSource('https://promptugal.news/design/x.png', L), false)
++t('a subdomain of the site is not', isSource('https://data.promptugal.news/sources/x/', L), false)
++t('a look-alike host is a source', isSource('https://notpromptugal.news.example.com/x', L), true)
++t('not an address: not a source', isSource('not a url', L), false)
++if (bad) process.exit(1); console.log('ok test_provenance_sources')
+-- 
+2.43.0
+
