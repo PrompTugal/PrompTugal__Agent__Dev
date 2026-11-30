@@ -1,0 +1,35 @@
+From ec60a6545c6a5b68c9e0b58f4de88f402a88eddc Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 09:21:42 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: an entity page's small graph comes
+ after its facts, before the first section heading (cl-6.synthetic N14)
+
+On a company page at phone width the line that says what the company does was about 1,000 px down, behind the graph's legend and the 'Not everything we held' notice. The small graph is now put before the page's first section heading, after the facts and the notice (or at the end of a page with no section heading), on every entity page that carries one (company, event, organisation, topic). Feedzai at 375 px: 'What they do' at 671 px, inside the first screen; the page is 10.0 screens, was 10.6; no sideways scroll. Nothing is removed and no link or output target changes.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/graph.mjs | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/newsroom/build/features/graph.mjs b/newsroom/build/features/graph.mjs
+index 2e8aa9583..f41a881e0 100644
+--- a/newsroom/build/features/graph.mjs
++++ b/newsroom/build/features/graph.mjs
+@@ -185,7 +185,9 @@ export function decorate(page, ctx) {
+     page.postHtml = html => {
+         html = prev ? prev(html) : html
+         html = html.split(`href="${ctx.BASE}${open.replace('index.html', '')}"`).join(`href="${up}${open}"`)
+-        return fig + '\n' + html
++        // the entity's own facts come first, the graph after them: before the first section heading, or at the end (cl-6.synthetic N14: on a phone 'What they do' was 1,000 px down, behind the graph's legend)
++        const at = html.search(/<h2\b/)
++        return at < 0 ? html + '\n' + fig : html.slice(0, at) + fig + '\n' + html.slice(at)
+     }
+ }
+ 
+-- 
+2.43.0
+
