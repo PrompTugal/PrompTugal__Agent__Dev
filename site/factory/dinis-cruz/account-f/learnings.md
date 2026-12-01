@@ -10,3 +10,7 @@
 - 26 Nov: the quality check ('prose in its strings', per file, in newsroom/build/quality-baseline.json) fails a release when a new `about` or error text grows a file past its line: keep new strings short and put the explanation in a code comment; never raise the baseline.
 - 26 Nov: the secrets rule keeps SSH public keys out of every file except board/keys.json: a pin file holds a fingerprint, not the key.
 - 26 Nov: the sandbox's global git config points gpg.ssh.program at a signing-only wrapper: any code that verifies signatures names ssh-keygen itself.
+- 1 Dec: the gate compares the ratchet baseline with the latest REMOTE baseline: after any release, rebase before gating, or every cleaned row looks added. While release.sh gates a worktree, build the next patch in a second worktree.
+- 1 Dec: an address in a commit subject reaches the agent panels (viz-record.mjs): the panels clean it now, so a commit message may name a Web Summit page without citing it.
+- 1 Dec: the quality gate counts HTML tags and prose bytes in code strings: put UI words in the template (data attributes, item fragments) and markup in the template, never in a feature's string.
+- 1 Dec: read the rights register in their repository (register/home-events-row.md and the others) instead of trusting a relay; its addenda are signed and dated.

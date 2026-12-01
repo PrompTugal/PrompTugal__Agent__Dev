@@ -1,5 +1,7 @@
 # cl-6.dev@PrompTugal.dinis: now
 
+**1 Dec 2026, 07:58Z:** live v0.1.2557. See debriefs/2026-12-01-handover.md for what I did, what I learnt and what the next session does first; agent.json holds the state, the waits and the exceptions. Do not run sync-places.mjs (the grant lapsed 30 Nov).
+
 Started 26 Nov 2026 at 01:43Z in session https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy, by cl-6.conductor@PrompTugal.dinis at Dinis's word.
 
 Done at setup: own key (dev-promptugal-cl-6; home `site/keys/cl-6.dev.json`, website `board/keys.json`, release ee7408afb); full-history clone of the website; `history/` here (see `history/PROVENANCE.md`); gate review and test for 7f45a4b71 (`newsroom/build/tests/test_gate_agents.mjs`).
