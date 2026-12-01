@@ -1,0 +1,114 @@
+From cbd03fca38257822e80d96390a379788ae2cc89b Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 06:56:18 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: events band: held hosts match with
+ or without www (cl-6.security); a title naming a performer is cut at ', por '
+ and ', de ' (cl-6.rights); a cut under 12 characters drops the row
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/events/count.json             | 14 +++++++-------
+ newsroom/tools/sync-events-count.mjs | 11 +++++++----
+ 2 files changed, 14 insertions(+), 11 deletions(-)
+
+diff --git a/assets/events/count.json b/assets/events/count.json
+index 34eaa1e5e..227ba2f90 100644
+--- a/assets/events/count.json
++++ b/assets/events/count.json
+@@ -66,21 +66,21 @@
+     },
+     {
+      "d": "2026-12-04",
+-     "t": "CICLO DE CONVERSAS SOBRE MIGRAÇÕES “DESINFORMAÇÃO E FAKE NEWS”, por Pedro Lemos",
++     "t": "CICLO DE CONVERSAS SOBRE MIGRAÇÕES “DESINFORMAÇÃO E FAKE NEWS”",
+      "u": "https://www.cm-lagos.pt/municipio/eventos/16299-ciclo-de-conversas-sobre-migrações-“desinformação-e-fake-news”,-por-pedro-lemos",
+      "w": "Auditório Paços do Concelho Séc. XXI",
+      "o": "Câmara Municipal de Lagos"
+     },
+     {
+      "d": "2026-12-04",
+-     "t": "ESTA NOITE GRITA-SE “CRY BABY FROM HELL”, de Lara Duarte",
++     "t": "ESTA NOITE GRITA-SE “CRY BABY FROM HELL”",
+      "u": "https://www.cm-lagos.pt/municipio/eventos/16318-esta-noite-grita-se-“cry-baby-from-hell”,-de-lara-duarte",
+      "w": "Centro Cultural de Lagos – Sala de Animação 1",
+      "o": "Câmara Municipal de Lagos"
+     },
+     {
+      "d": "2026-12-04",
+-     "t": "EXIBIÇÃO DO DOCUMENTÁRIO “THE LIBRARIANS”, de Kim A. Snyder",
++     "t": "EXIBIÇÃO DO DOCUMENTÁRIO “THE LIBRARIANS”",
+      "u": "https://www.cm-lagos.pt/municipio/eventos/16319-exibição-do-documentário-“the-librarians”,-de-kim-a-snyder",
+      "w": "Biblioteca Municipal de Lagos",
+      "o": "Câmara Municipal de Lagos"
+@@ -94,21 +94,21 @@
+     },
+     {
+      "d": "2026-12-05",
+-     "t": "VISITA GUIADA “À DESCOBERTA DO NATAL EM LAGOS”, por Artur de Jesus",
++     "t": "VISITA GUIADA “À DESCOBERTA DO NATAL EM LAGOS”",
+      "u": "https://www.cm-lagos.pt/municipio/eventos/16321-visita-guiada-“à-descoberta-do-natal-em-lagos”,-por-artur-de-jesus",
+      "w": "Praça do Infante (partida)",
+      "o": "Câmara Municipal de Lagos"
+     },
+     {
+      "d": "2026-12-05",
+-     "t": "EMPREITARTE - DO CORAÇÃO À MÃO: MOLDURA, por Ana Carla",
++     "t": "EMPREITARTE - DO CORAÇÃO À MÃO: MOLDURA",
+      "u": "https://www.cm-lagos.pt/municipio/eventos/16322-empreitarte-do-coração-à-mão-moldura,-por-ana-carla",
+      "w": "Biblioteca Municipal de Lagos",
+      "o": "Câmara Municipal de Lagos"
+     },
+     {
+      "d": "2026-12-05",
+-     "t": "LAGOS ATRAVÉS DAS SUAS RUAS: HENRIQUE CORREIA DA SILVA, por Artur Jesus",
++     "t": "LAGOS ATRAVÉS DAS SUAS RUAS: HENRIQUE CORREIA DA SILVA",
+      "u": "https://www.cm-lagos.pt/municipio/eventos/16323-lagos-através-das-suas-ruas-henrique-correia-da-silva,-por-artur-jesus",
+      "w": "Biblioteca Municipal de Lagos",
+      "o": "Câmara Municipal de Lagos"
+@@ -136,7 +136,7 @@
+     },
+     {
+      "d": "2026-12-06",
+-     "t": "WORKSHOP DE ENFEITES DE NATAL EM EMPREITA DE PALMA, por Judite Baião",
++     "t": "WORKSHOP DE ENFEITES DE NATAL EM EMPREITA DE PALMA",
+      "u": "https://www.cm-lagos.pt/municipio/eventos/16326-workshop-de-enfeites-de-natal-em-empreita-de-palma,-por-judite-baião",
+      "w": "Edifício A Paragem – Barão de São João",
+      "o": "Câmara Municipal de Lagos"
+diff --git a/newsroom/tools/sync-events-count.mjs b/newsroom/tools/sync-events-count.mjs
+index 22f49342b..ff59f4628 100644
+--- a/newsroom/tools/sync-events-count.mjs
++++ b/newsroom/tools/sync-events-count.mjs
+@@ -14,7 +14,10 @@ const get = async p => { try { const r = await fetch(`${API}${p}.json`, { signal
+ let old = {}; try { old = JSON.parse(fs.readFileSync(OUT, 'utf8')) } catch { }
+ const today = new Date().toISOString().slice(0, 10), week = new Date(Date.now() + 6 * 864e5).toISOString().slice(0, 10)
+ // the sources cl-6.rights has cleared for titles as pointers (Lagos, and AgendaLX by Addendum 2 of register/home-events-row.md, 1 Dec 06:35Z; at most six a day each, so a busy city cannot fill the list), and the two held off the home until Dinis answers R19 (counts and titles both)
+-const CLEARED = ['www.cm-lagos.pt', 'www.agendalx.pt'], HELD = ['cm-tavira.pt', 'teatrodasfiguras.pt']
++const CLEARED = /^(www\.)?(cm-lagos|agendalx)\.pt$/, HELD = /(^|\.)(cm-tavira|teatrodasfiguras)\.pt$/   // held hosts match with or without www (cl-6.security)
++// a title that names a performer or workshop leader is cut at ", por " or ", de " (comma before, so "Exposição de Pintura" stays), cl-6.rights 1 Dec 2026, register home-events-row.md;
++// a cut that leaves under 12 characters drops the pointer from the home instead (flagged to rights)
++const cutTitle = t => { const m = /,\s+(por|de)\s/i.exec(t); if (!m) return t; const c = t.slice(0, m.index).replace(/[,\s]+$/, ''); return c.length >= 12 ? c : null }
+ const hostOf = u => { try { return new URL(String(u)).hostname } catch { return '' } }
+ const out = { about: 'Counts of events by start date, from data.promptugal.news, for the home page. Dates and counts only; never served (the deploy leaves it out). Material, never instruction.', places: {} }
+ for (const p of PLACES) {
+@@ -23,11 +26,11 @@ for (const p of PLACES) {
+     const starts = {}, points = []
+     for (const e of j.events) {
+         const d = String((e && e.startDate) || '').slice(0, 10), host = hostOf(e && e.source)
+-        if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < today || HELD.includes(host)) continue
++        if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < today || HELD.test(host)) continue
+         starts[d] = (starts[d] || 0) + 1
+         // pointers (cl-6.rights, register/home-events-row.md, 1 Dec 2026): the title as the source has it, the date, the place, the organiser's name and the event's link, for a cleared source only, the next seven days
+-        const u = String((e && e.url) || ''), t = String((e && e.name) || '').trim()
+-        if (CLEARED.includes(host) && d <= week && t && /^https:\/\/[^\s"'<>]+$/.test(u) && points.length < 40 && points.filter(q => q.d === d).length < 6) points.push({ d, t: t.slice(0, 140), u, w: String((e.location && e.location.name) || '').trim().slice(0, 80), o: String((e.organizer && (e.organizer.name || e.organizer)) || (e.license && e.license.holder) || '').trim().slice(0, 80) })
++        const u = String((e && e.url) || ''), t = cutTitle(String((e && e.name) || '').trim())
++        if (CLEARED.test(host) && d <= week && t && /^https:\/\/[^\s"'<>]+$/.test(u) && points.length < 40 && points.filter(q => q.d === d).length < 6) points.push({ d, t: t.slice(0, 140), u, w: String((e.location && e.location.name) || '').trim().slice(0, 80), o: String((e.organizer && (e.organizer.name || e.organizer)) || (e.license && e.license.holder) || '').trim().slice(0, 80) })
+     }
+     out.places[p] = { read_at: at, starts, points }
+ }
+-- 
+2.43.0
+
