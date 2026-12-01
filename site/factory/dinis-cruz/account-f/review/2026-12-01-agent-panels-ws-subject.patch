@@ -1,0 +1,40 @@
+From c94c476f7bd98892c650e7c31e6e602947bd2802 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 05:35:07 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the agent panels clean a Web
+ Summit address in a commit subject (host kept, path removed), as agents-live
+ does: a bare address in a subject made 17 place pages and an agent page cite
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/viz-record.mjs | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/newsroom/build/features/viz-record.mjs b/newsroom/build/features/viz-record.mjs
+index 8a93aa5ae..899436c3c 100644
+--- a/newsroom/build/features/viz-record.mjs
++++ b/newsroom/build/features/viz-record.mjs
+@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process'
+ import fs from 'node:fs'
+ import path from 'node:path'
+ import { cast } from './viz-cast.mjs'
++import { WS_ADDR } from '../lib/ws-cite.mjs'
+ 
+ const SINCE = '2026-11-01'
+ const AGENT_RE = /^([a-z][a-z0-9.\-]*@[A-Za-z][A-Za-z0-9.\-]*?\.(?:dinis|vicky|angelo|silvio|jose|indi))\s*[:,]/
+@@ -34,7 +35,7 @@ export function record(ctx) {
+         if (rel) { releases.set(rel[1], { version: rel[1], when: r.when, subject: rel[2] }); for (const c of pending) c.release = rel[1]; pending = []; continue }
+         const m = r.subject.match(AGENT_RE)
+         if (!m) continue
+-        const c = { sha: r.sha.slice(0, 9), when: r.when, t: Date.parse(r.when), subject: r.subject, agent: m[1].toLowerCase(), name: m[1], files: r.files }
++        const c = { sha: r.sha.slice(0, 9), when: r.when, t: Date.parse(r.when), subject: r.subject.replace(WS_ADDR, 'websummit.com/ (path removed)'), agent: m[1].toLowerCase(), name: m[1], files: r.files }
+         commits.push(c); pending.push(c)
+     }
+     const now = commits.reduce((mx, c) => Math.max(mx, c.t), 0) || Date.now()
+-- 
+2.43.0
+

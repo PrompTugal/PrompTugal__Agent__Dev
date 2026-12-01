@@ -1,0 +1,124 @@
+From 03e1d5d1090043f668afea64a9099acef90099b3 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 05:37:55 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home's 'Your town' chooser and
+ card (homepage review item 4): search the places, pick one, kept in this
+ browser only; shows our newest story for it and its counts, no outside
+ headline and no IPMA value
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          |  6 +++++
+ assets/front-e/front-e.js           | 36 ++++++++++++++++++++++++++++-
+ assets/front-e/front-e.tmpl         |  3 ++-
+ newsroom/build/features/front-e.mjs |  3 +++
+ 4 files changed, 46 insertions(+), 2 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index 0e7c3620d..1282a4813 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -288,3 +288,9 @@
+ 
+ .fe-fresh { margin: 6px 0 10px; font: 13px/1.4 var(--mono, monospace); color: var(--ink-2, var(--ink)); } .fe-fresh b { font-weight: 700; } .fe-fresh .fe-ago { opacity: .8; }
+ .fe-sig { list-style: none; margin: 0 0 12px; padding: 0; display: flex; gap: 8px; overflow-x: auto; white-space: nowrap; } .fe-chip a { display: inline-block; border: 1px solid var(--hair); border-radius: 999px; padding: 6px 12px; font: 600 13px var(--sans); color: var(--ink); background: var(--panel); text-decoration: none; } .fe-chip small { font-weight: 400; color: var(--ink-3, #555); } .fe-chip.is-old a { opacity: .6; }
++
++.fe-town { margin: 0 0 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--panel); padding: 10px 14px; }
++.fe-town-h { font: 700 18px/1.25 var(--serif) !important; margin: 0 0 4px !important; } .fe-town p { margin: 4px 0; font: 14px/1.4 var(--sans); } .fe-town-n, .fe-town-c { font-size: 12px !important; color: var(--ink-3, #555); }
++.fe-town-b { font: 600 14px var(--sans); border: 1px solid var(--hair); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 12px; margin: 0 8px 0 0; cursor: pointer; min-height: 36px; }
++.fe-town-q { width: 100%; box-sizing: border-box; font: 16px var(--sans); padding: 8px 10px; border: 1px solid var(--rule-2, var(--hair)); border-radius: 8px; margin: 0 0 8px; }
++.fe-town-l { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; }
+diff --git a/assets/front-e/front-e.js b/assets/front-e/front-e.js
+index 5e52fed40..922cb6f1a 100644
+--- a/assets/front-e/front-e.js
++++ b/assets/front-e/front-e.js
+@@ -27,6 +27,40 @@
+         var m = Math.round(d / 6e4), s = m < 60 ? (m < 2 ? 'just now' : m + ' min ago') : Math.floor(m / 60) + ' h ago'
+         t.insertAdjacentHTML('afterend', ' <small class="fe-ago">(' + s + ')</small>')
+     }
++    // "Your town": the list is in the page as JSON; the choice is kept in this browser only (localStorage, nothing sent) and shows our newest story for that town
++    function town() {
++        var box = document.querySelector('.fe-town'), data = box && box.querySelector('.fe-town-data'), body = box && box.querySelector('.fe-town-body'), list
++        try { list = JSON.parse(data.textContent) } catch (e) { return }
++        if (!list || !list.length) return
++        var T = function (k) { return box.getAttribute('data-' + k) || '' }, KEY = 'pt-town', mine
++        function get() { try { return localStorage.getItem(KEY) } catch (e) { return null } }
++        function put(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY) } catch (e) { } }
++        function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
++        function fmt(d) { var t = Date.parse(d); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '' }
++        function btn(text, fn) { var b = el('button', 'fe-town-b', text); b.type = 'button'; b.addEventListener('click', fn); return b }
++        function chooser() {
++            body.textContent = ''
++            var q = el('input', 'fe-town-q'); q.type = 'search'; q.placeholder = T('search'); q.setAttribute('aria-label', T('search'))
++            var ul = el('ul', 'fe-town-l')
++            function fill() { ul.textContent = ''; var v = q.value.trim().toLowerCase()
++                list.filter(function (r) { return !v || r.name.toLowerCase().indexOf(v) >= 0 }).slice(0, 40).forEach(function (r) { var li = el('li'); li.appendChild(btn(r.name, function () { put(r.id); show() })); ul.appendChild(li) }) }
++            q.addEventListener('input', fill); fill(); body.appendChild(q); body.appendChild(ul); q.focus()
++        }
++        function show() {
++            var id = get(); mine = null; list.forEach(function (r) { if (r.id === id) mine = r })
++            body.textContent = ''
++            if (!mine) { body.appendChild(btn(T('choose'), chooser)); return }
++            body.appendChild(el('h2', 'fe-town-h', T('label') + ': ' + mine.name))
++            var p = el('p', 'fe-town-s')
++            if (mine.a) { p.appendChild(document.createTextNode(T('newest') + ': ')); var a = el('a', null, mine.a.title); a.href = mine.a.href; p.appendChild(a); p.appendChild(document.createTextNode(' · ' + fmt(mine.a.date))) } else p.textContent = T('none')
++            body.appendChild(p)
++            body.appendChild(el('p', 'fe-town-c', T('count').replace('{n}', mine.n).replace('{m}', mine.m)))
++            var row = el('p', 'fe-town-r'), o = el('a', null, T('open').replace('{name}', mine.name)); o.href = mine.path; row.appendChild(o)
++            row.appendChild(btn(T('change'), chooser)); row.appendChild(btn(T('clear'), function () { put(null); show() })); body.appendChild(row)
++            body.appendChild(el('p', 'fe-town-n', T('note')))
++        }
++        box.hidden = false; show()
++    }
+     // the interviews band (features/interviews.mjs) is in the page's body, which E's design hides: bring it into E,
+     // right after the lead (sherpa@'s R5, 10 November: on a phone no reader saw either interview)
+     function interviews() {
+@@ -34,5 +68,5 @@
+         if (!band || !lead || lead.parentNode.querySelector(':scope > .fe-iv')) return
+         var box = document.createElement('section'); box.className = 'fe-iv fe-w'; box.appendChild(band); lead.parentNode.insertBefore(box, lead.nextSibling)
+     }
+-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ready(); interviews(); fresh() }); else { ready(); interviews(); fresh() }
++    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ready(); interviews(); fresh(); town() }); else { ready(); interviews(); fresh(); town() }
+ })()
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 00a7a0a4a..715f12d40 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -7,7 +7,7 @@
+ <div class="fe-w"><div class="fe-dl"><time datetime="{{today}}">{{date}}</time><span class="fe-where">Portugal · town by town · Independent</span></div>
+ <header class="fe-mast"><a href="index.html" aria-label="{{name}}, the home page">{{wordmark}}</a></header>
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
+-<div class="fe-w fe-fw">{{fresh}}{{signals}}</div>
++<div class="fe-w fe-fw">{{fresh}}{{signals}}{{mytown}}</div>
+ {{lead}}
+ <div class="fe-w">{{nowline}}{{explainer}}</div>
+ <section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<section class="fe-reading" data-reading data-title="Your reading" data-note="Made in this browser from the pages you read. It is not sent anywhere." data-empty="Your map fills as you read." data-count="{p} pages, {t} topics, {l} places" data-open="Open the full graph" data-clear="Clear my reading" aria-label="Your reading"></section><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
+@@ -61,6 +61,7 @@
+ <!-- item:signals --><ul class="fe-sig" aria-label="Signals">{{chips}}</ul>
+ <!-- item:sigweather --><li class="fe-chip{{old}}"><a href="weather/index.html">Weather and warnings <small>read {{when}}</small></a></li>
+ <!-- item:sigevents --><li class="fe-chip"><a href="https://events.promptugal.news/" target="_blank" rel="noopener">{{n}} events coming up <small>{{m}} on {{day}}</small></a></li>
++<!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="No story of ours for this town yet." data-newest="Newest story" data-open="Open {name}" data-count="{n} local stories, {m} on the AI map" data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
+ <!-- item:now --><p class="fe-now"><b>Now in the Algarve</b> {{bits}} <small>{{read}}<a href="algarve/index.html">by town</a></small></p>
+ <!-- item:nowread -->read {{at}} · 
+ <!-- item:nowlink --><a href="{{href}}" target="_blank" rel="noopener">{{text}}</a>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 7b3e57dcb..baa4b0ee2 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -259,6 +259,9 @@ function fillE(page, ctx) {
+             } catch { }
+             return chips.length ? many('signals', [{ chips: chips.join('') }]) : ''
+         })(),
++        // "Your town" (homepage review item 4): every place with a page, its newest signed story of ours and its counts, as inert JSON; the choice is made in the browser and kept there
++        // (assets/front-e/front-e.js). Only our own stories and counts: no outside headline, no IPMA value.
++        mytown: many('mytown', [{ json: JSON.stringify(PR.filter(r => r.p.path).map(r => ({ id: r.p.id, name: r.p.name, path: r.p.path + 'index.html', n: r.news, m: r.map, a: r.a ? { href: r.a.rel, title: String(r.a.meta.title || ''), date: dayOf(dateOf(ctx, r.a) || r.a.meta.date) } : null }))).replace(/</g, '\\u003c') }]),
+         fresh: (() => {
+             const U = FP && /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(FP.updated || '') ? FP.updated : '', dd = a => dayOf(dateOf(ctx, a) || a.meta.date)
+             const newest = fo.map(dd).filter(Boolean).sort().pop(), ld = theLead ? dd(theLead) : ''
+-- 
+2.43.0
+
