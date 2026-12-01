@@ -1,0 +1,123 @@
+From 4459d66eaa68d0f327e3889acb6bd76870822112 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 03:04:21 +0000
+Subject: [PATCH 1/2] cl-6.dev@PrompTugal.dinis: storm page drops lines sourced
+ only from a Web Summit page (D25); baseline 107 to 105
+
+The desk data (desks/dev-vicky/storm/charles.json) is untouched; storm.mjs leaves out the lead, the Web Summit status, and the lines whose only src is a Web Summit address. No replacement source is linked: none was given to me.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/storm.mjs         | 9 ++++++++-
+ newsroom/build/ws-citations-baseline.json | 4 +---
+ 2 files changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/newsroom/build/features/storm.mjs b/newsroom/build/features/storm.mjs
+index b67a319a3..e99a075f2 100644
+--- a/newsroom/build/features/storm.mjs
++++ b/newsroom/build/features/storm.mjs
+@@ -5,6 +5,7 @@
+ // Published only after reviewer@PrompTugal.vicky has verified every line and Vicky has approved.
+ import fs from 'node:fs'
+ import path from 'node:path'
++import { WS_ADDR } from '../lib/ws-cite.mjs'
+ export const order = 74
+ 
+ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+@@ -17,13 +18,19 @@ const SHOWN = 5   // designer@'s S2: the timeline shows its newest five, the res
+ export function pages(ctx) {
+     let D
+     try { D = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'desks/dev-vicky/storm/charles.json'), 'utf8')) } catch { return [] }
++    // D25 (Dinis's 11 Nov rule): a line whose only source is a Web Summit page is not served. The desk's data is left as it is; it is dropped here.
++    const ws = x => !!x && typeof x.src === 'string' && new RegExp(WS_ADDR.source, 'i').test(x.src)
++    if (ws(D.lead)) D.lead = null
++    const summitDropped = ws(D.summit)
++    D.attendees.from_authorities = D.attendees.from_authorities.filter(a => !ws(a))
++    D.timeline = D.timeline.filter(e => !ws(e))
+     const out = []
+     if (D.lead) out.push('::: storm-lead', `**${D.lead.headline}**`, '', D.lead.text, '', `*${D.lead.source_label} ${D.lead.source_note}* ${src(D.lead.src, 'Web Summit\'s statement')}`, ':::', '')
+     out.push('::: storm-checked', `${D.ipma_read ? `IPMA's warnings were re-read at ${stamp(D.ipma_read)}; every other line carries the time it was read (the weather desk's last full check was ${stamp(D.desk_last_check)}).` : `Last checked by the weather desk at ${stamp(D.desk_last_check)}.`} Lisbon time is UTC in November. Everything below is what the official sources say, with the time we read each one; we make no forecast of our own and give no advice beyond the authorities'. Where we cite the press, it is labelled.`, ':::', '')
+     out.push('## The official alerts', '')
+     for (const a of D.alerts) out.push(`::: storm-alert ${a.level}`, `**${a.who}** · read ${stamp(a.read)} ·${src(a.src)}`, '', a.what, ':::', '')
+     out.push("## Web Summit's Wednesday", '')
+-    out.push('::: storm-alert summit', `**Web Summit** · read ${stamp(D.summit.read)} ·${src(D.summit.src)}`, '', D.summit.status, ':::', '')
++    if (!summitDropped) out.push('::: storm-alert summit', `**Web Summit** · read ${stamp(D.summit.read)} ·${src(D.summit.src)}`, '', D.summit.status, ':::', '')
+     out.push('**Not announced, and not inferred:**', '', ...D.summit.open.map(t => `- ${t}`), '')
+     out.push('## What attendees need to know', '', '**From the authorities:**', '')
+     for (const a of D.attendees.from_authorities) out.push(`- ${a.text} (read ${stamp(a.read)};${src(a.src)})`)
+diff --git a/newsroom/build/ws-citations-baseline.json b/newsroom/build/ws-citations-baseline.json
+index 055c90c24..d659ad8c2 100644
+--- a/newsroom/build/ws-citations-baseline.json
++++ b/newsroom/build/ws-citations-baseline.json
+@@ -1,6 +1,6 @@
+ {
+  "about": "The ratchet of newsroom/build/features/ws-citations.mjs: each served file that cites a websummit.com attendee or session page, with how many times. The gate fails a file that is not here or that cites more. It only goes down: newsroom/tools/ws-baseline.mjs lowers it as the clean-up of cl-6.rights D16, D17 and D23 lands.",
+- "measured_at": "2026-12-01T02:46Z",
++ "measured_at": "2026-12-01T03:04Z",
+  "rule": "whole-host-1",
+  "files": {
+   "/api/v1/articles/ai-act-first-harmonised-standard.json": 1,
+@@ -106,8 +106,6 @@
+   "/places/lisbon/index.md": 2,
+   "/places/meo-arena-and-fil/index.html": 2,
+   "/places/meo-arena-and-fil/index.md": 2,
+-  "/storm/charles/index.html": 5,
+-  "/storm/charles/index.md": 5,
+   "/summit/index.html": 2,
+   "/summit/index.md": 2
+  }
+-- 
+2.43.0
+
+
+From 05b7594c59604ca34f38264971284ba73f01dd66 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 03:16:01 +0000
+Subject: [PATCH 2/2] cl-6.dev@PrompTugal.dinis: storm page: the whole Web
+ Summit's Wednesday section goes when its status is dropped (cl-6.security's
+ condition)
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/storm.mjs | 10 ++++++----
+ 1 file changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/newsroom/build/features/storm.mjs b/newsroom/build/features/storm.mjs
+index e99a075f2..e541454c4 100644
+--- a/newsroom/build/features/storm.mjs
++++ b/newsroom/build/features/storm.mjs
+@@ -29,9 +29,11 @@ export function pages(ctx) {
+     out.push('::: storm-checked', `${D.ipma_read ? `IPMA's warnings were re-read at ${stamp(D.ipma_read)}; every other line carries the time it was read (the weather desk's last full check was ${stamp(D.desk_last_check)}).` : `Last checked by the weather desk at ${stamp(D.desk_last_check)}.`} Lisbon time is UTC in November. Everything below is what the official sources say, with the time we read each one; we make no forecast of our own and give no advice beyond the authorities'. Where we cite the press, it is labelled.`, ':::', '')
+     out.push('## The official alerts', '')
+     for (const a of D.alerts) out.push(`::: storm-alert ${a.level}`, `**${a.who}** · read ${stamp(a.read)} ·${src(a.src)}`, '', a.what, ':::', '')
+-    out.push("## Web Summit's Wednesday", '')
+-    if (!summitDropped) out.push('::: storm-alert summit', `**Web Summit** · read ${stamp(D.summit.read)} ·${src(D.summit.src)}`, '', D.summit.status, ':::', '')
+-    out.push('**Not announced, and not inferred:**', '', ...D.summit.open.map(t => `- ${t}`), '')
++    if (!summitDropped) {   // the open list rests on the same Web Summit post, so the whole section goes with it
++        out.push("## Web Summit's Wednesday", '')
++        out.push('::: storm-alert summit', `**Web Summit** · read ${stamp(D.summit.read)} ·${src(D.summit.src)}`, '', D.summit.status, ':::', '')
++        out.push('**Not announced, and not inferred:**', '', ...D.summit.open.map(t => `- ${t}`), '')
++    }
+     out.push('## What attendees need to know', '', '**From the authorities:**', '')
+     for (const a of D.attendees.from_authorities) out.push(`- ${a.text} (read ${stamp(a.read)};${src(a.src)})`)
+     out.push('', '**Transport, from each operator:**', '')
+@@ -46,7 +48,7 @@ export function pages(ctx) {
+     for (const x of D.extra_sources || []) if (safe(x.url) && x.name && x.text) out.push('', `[${x.name}](${safe(x.url)}), ${x.text}`)
+     return [{
+         rel: 'storm/charles/index.html', title: D.lead ? 'Web Summit Day 2 will not take place' : 'Storm Charles and Web Summit: what the authorities have said for Wednesday',
+-        summary: D.lead ? `Storm Charles: what Web Summit has said, the official alerts, what attendees need to know, and a timeline with sources.` : `The official alerts, Web Summit's Wednesday status and what attendees need to know, with a timeline. Last checked ${hhmm(D.desk_last_check)} UTC.`,
++        summary: D.lead ? `Storm Charles: what Web Summit has said, the official alerts, what attendees need to know, and a timeline with sources.` : `The official alerts${summitDropped ? '' : ', Web Summit\'s Wednesday status'} and what attendees need to know, with a timeline. Last checked ${hhmm(D.desk_last_check)} UTC.`,
+         md: out.join('\n'), type: 'story', section: 'news', layout: 'wide', assets: { css: ['assets/storm/storm.css'], js: ['assets/storm/storm.js'] },   // S3: a story page marks News, not Now
+         postHtml: h => h.replace('<div class="storm-checked">', `<div class="storm-checked" data-at="${D.ipma_read || D.desk_last_check}">`)
+             .replace(/<div class="storm-earlier">([\s\S]*?)<\/div>/, (m, inner) => `<details class="storm-earlier"><summary>Earlier (${D.timeline.length - SHOWN})</summary>${inner}</details>`),
+-- 
+2.43.0
+
