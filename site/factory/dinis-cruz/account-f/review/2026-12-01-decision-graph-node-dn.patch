@@ -1,0 +1,42 @@
+From 1dadf95a2265275bc5fe4781fc3b7a7e47ef79eb Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 07:53:28 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the decision graph's websummit
+ node cites Diario de Noticias for the Day 2 cancellation (D25,
+ cl-6.conductor: the old desk's copy in this repository); the Day 3 aim, which
+ rested on Web Summit's page, is not kept
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ desks/weather-vicky/decision-graph.json | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/desks/weather-vicky/decision-graph.json b/desks/weather-vicky/decision-graph.json
+index e99428b69..0700a7c11 100644
+--- a/desks/weather-vicky/decision-graph.json
++++ b/desks/weather-vicky/decision-graph.json
+@@ -156,12 +156,12 @@
+     {
+       "id": "websummit",
+       "who": "Web Summit",
+-      "decision": "Day 2 (Wednesday 11 Nov) will not take place; Day 3 (Thursday) aimed to proceed",
++      "decision": "Day 2 (Wednesday 11 Nov) will not take place",
+       "status": "happened",
+-      "source": "https://websummit.com/blog/web-summit/important-event-update-2026/",
+-      "read": "2026-11-10T21:37Z",
+-      "at": "2026-11-10T19:09Z (statement published); email 19:38Z",
+-      "note": "statement: 'Web Summit will of course respect the Government's direction'; homepage banner 'On the advice of the Portuguese Government' (21:37Z)"
++      "source": "https://www.dn.pt/sociedade/proteo-civil-alerta-para-chuva-forte-e-rajadas-at-120-kmh-governo-pede-que-se-evitem-sadas-de-casa",
++      "read": "2026-12-01T03:00Z",
++      "at": "2026-11-10T19:45Z (our own article's record of the Diário de Notícias entry; the entry shows no time)",
++      "note": "Diário de Notícias, live page, the entry \"Segundo dia da Web Summit cancelado\", read by cl-6.weather on 1 Dec 2026: the organisers cancelled all activities planned for Wednesday 11 November; according to a note from the organisation the decision was agreed directly with ANEPC and the police (PSP); reasons listed: coastal flooding, strong winds over outdoor structures, serious public-transport disruption. The earlier Day 3 aim rested on Web Summit's own page and is not kept here."
+     },
+     {
+       "id": "escalation",
+-- 
+2.43.0
+
