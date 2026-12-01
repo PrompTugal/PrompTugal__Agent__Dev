@@ -1,0 +1,129 @@
+From 87c70bbadc8e2f732d868d78b31011fb1a393dea Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 08:31:42 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the two articles withdrawn on 30
+ November (the-week-our-agents-ran-out-of-hours, how-an-ai-agent-changes-jobs)
+ join data/site/withdrawn.json (cl-6.checker via cl-6.conductor): out of the
+ articles API items, 12 in its withdrawn list; each address says its own date
+
+withdrawn.json takes an optional notices map (a notice for an article withdrawn on another day, schema extended); the notice pages and the gate use it, else the shared one.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ data/schemas/withdrawn.schema.json             |  1 +
+ data/site/withdrawn.json                       |  8 +++++++-
+ newsroom/build/features/datasci-places.mjs     |  2 +-
+ newsroom/build/features/withdrawn.mjs          |  6 ++++--
+ newsroom/build/lib/withdrawn.mjs               |  2 +-
+ newsroom/build/tests/test_withdrawn_notice.mjs | 11 +++++++++++
+ 6 files changed, 25 insertions(+), 5 deletions(-)
+ create mode 100644 newsroom/build/tests/test_withdrawn_notice.mjs
+
+diff --git a/data/schemas/withdrawn.schema.json b/data/schemas/withdrawn.schema.json
+index f8f624101..115901928 100644
+--- a/data/schemas/withdrawn.schema.json
++++ b/data/schemas/withdrawn.schema.json
+@@ -8,6 +8,7 @@
+   "properties": {
+     "about": { "type": "string" },
+     "notice": { "type": "string", "minLength": 1 },
++    "notices": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 }, "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$" } },
+     "articles": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" } },
+     "stories": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z]+[0-9]+$" } }
+   }
+diff --git a/data/site/withdrawn.json b/data/site/withdrawn.json
+index a3b39ccdf..b9e7797a8 100644
+--- a/data/site/withdrawn.json
++++ b/data/site/withdrawn.json
+@@ -11,7 +11,13 @@
+     "five-ai-builders-to-know",
+     "breakout-startups-thursday-centre-stage",
+     "tuesday-10-november-three-ways-in",
+-    "brazil-on-the-stages"
++    "brazil-on-the-stages",
++    "the-week-our-agents-ran-out-of-hours",
++    "how-an-ai-agent-changes-jobs"
+   ],
++  "notices": {
++    "the-week-our-agents-ran-out-of-hours": "Withdrawn on 30 November 2026.",
++    "how-an-ai-agent-changes-jobs": "Withdrawn on 30 November 2026."
++  },
+   "stories": ["S44", "S47", "S49"]
+ }
+diff --git a/newsroom/build/features/datasci-places.mjs b/newsroom/build/features/datasci-places.mjs
+index 73cfcf07b..a0f0e8cbf 100644
+--- a/newsroom/build/features/datasci-places.mjs
++++ b/newsroom/build/features/datasci-places.mjs
+@@ -312,7 +312,7 @@ export function api(ctx) {
+     const arts = articlesData(ctx)
+     add('api/v1/articles.json', { about: A.articles, version: ctx.VERSION, count: arts.length, items: arts.map(a => ({ id: a.id, title: a.title, date: a.date, author: a.author, town: a.town, region: a.region, level: a.level, builds_on: a.builds_on, sources: a.sources.length, api: `${SITE_URL}api/v1/articles/${a.id}.json`, page: a.page })),
+         // the pages taken down (data/site/withdrawn.json): their address answers with the notice, and there is no file for them here; slug and notice only
+-        withdrawn: { notice: withdrawn().notice, articles: [...withdrawn().articles].sort() } }, null)
++        withdrawn: { notice: withdrawn().notice, ...(Object.keys(withdrawn().notices).length ? { notices: withdrawn().notices } : {}), articles: [...withdrawn().articles].sort() } }, null)
+     for (const a of arts) add(`api/v1/articles/${a.id}.json`, { version: ctx.VERSION, ...a }, null)
+     return out
+ }
+diff --git a/newsroom/build/features/withdrawn.mjs b/newsroom/build/features/withdrawn.mjs
+index ee154d119..a43c0bd2e 100644
+--- a/newsroom/build/features/withdrawn.mjs
++++ b/newsroom/build/features/withdrawn.mjs
+@@ -10,10 +10,12 @@ export const order = 1
+ export const relsOf = () => { const W = withdrawn(); return [...[...W.articles].map(s => `articles/${s}.html`), ...[...W.stories].map(id => `newsroom/stories/${id}/index.html`)] }
+ export const sigsOf = () => [...withdrawn().articles].map(s => `articles/${s}.md.sig`)
+ 
++// the notice at one address: its own line in data/site/withdrawn.json "notices" (an article withdrawn on another day), else the shared one
++export const noticeOf = (W, rel) => W.notices[String(rel).replace(/^articles\//, '').replace(/\.html$/, '')] || W.notice
+ export function pages(ctx) {
+     const W = withdrawn()
+     if (!W.notice) return []
+-    return relsOf().map(rel => ({ rel, title: W.notice, summary: '', md: '', meta: { title: W.notice }, type: 'site', listed: false, noindex: true, withdrawn: true, crumbs: [] }))
++    return relsOf().map(rel => ({ rel, title: noticeOf(W, rel), summary: '', md: '', meta: { title: noticeOf(W, rel) }, type: 'site', listed: false, noindex: true, withdrawn: true, crumbs: [] }))
+ }
+ 
+ export function validate(gate) {
+@@ -23,7 +25,7 @@ export function validate(gate) {
+     for (const rel of relsOf()) {
+         if (!gate.generated.has(rel)) { out.push(`withdrawn: ${rel} was not built`); continue }
+         const h = gate.text(rel)
+-        if (!h.includes(W.notice)) out.push(`withdrawn: ${rel} does not show the notice`)
++        if (!h.includes(noticeOf(W, rel))) out.push(`withdrawn: ${rel} does not show the notice`)
+         if (!/<meta name="robots" content="noindex/.test(h)) out.push(`withdrawn: ${rel} is not noindex`)
+     }
+     // the home page lists no withdrawn article (cl-6.designer's homepage review, item 1): a link to one, or a stub titled Withdrawn as a row, a chip or in the Your town data, is a failure
+diff --git a/newsroom/build/lib/withdrawn.mjs b/newsroom/build/lib/withdrawn.mjs
+index 07a1189b5..d1508b467 100644
+--- a/newsroom/build/lib/withdrawn.mjs
++++ b/newsroom/build/lib/withdrawn.mjs
+@@ -11,7 +11,7 @@ export function withdrawn() {
+     if (W) return W
+     let j = {}
+     try { j = JSON.parse(fs.readFileSync(R('data/site/withdrawn.json'), 'utf8')) } catch { }
+-    W = { notice: String(j.notice || ''), articles: new Set(j.articles || []), stories: new Set(j.stories || []) }
++    W = { notice: String(j.notice || ''), notices: Object.fromEntries(Object.entries(j.notices || {}).map(([k, v]) => [k, String(v)])), articles: new Set(j.articles || []), stories: new Set(j.stories || []) }
+     return W
+ }
+ // an article's source file or slug (content/articles/<slug>.md, or <slug>)
+diff --git a/newsroom/build/tests/test_withdrawn_notice.mjs b/newsroom/build/tests/test_withdrawn_notice.mjs
+new file mode 100644
+index 000000000..3ab5b5d71
+--- /dev/null
++++ b/newsroom/build/tests/test_withdrawn_notice.mjs
+@@ -0,0 +1,11 @@
++#!/usr/bin/env node
++/* test_withdrawn_notice.mjs: a withdrawn address shows its own notice when data/site/withdrawn.json gives one, else the shared notice. */
++import { noticeOf } from '../features/withdrawn.mjs'
++let bad = 0
++const t = (what, got, want) => { if (got !== want) { bad++; console.error(`FAIL ${what}: ${got}`) } }
++const W = { notice: 'Shared.', notices: { late: 'Own.' } }
++t('own', noticeOf(W, 'articles/late.html'), 'Own.')
++t('shared', noticeOf(W, 'articles/other.html'), 'Shared.')
++t('story page', noticeOf(W, 'storm/s44/index.html'), 'Shared.')
++if (bad) process.exit(1)
++console.log('test_withdrawn_notice: ok')
+-- 
+2.43.0
+
