@@ -1,0 +1,75 @@
+From cec744511bb6bdd355ab24eec5f8668b187781b0 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 05:49:48 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home's Running stories strip
+ (homepage review item 11): the correspondent's running list, one chip per
+ story set linking its newest piece; chips on one line, the strips scroll
+ sideways
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          |  1 +
+ assets/front-e/front-e.tmpl         |  5 ++++-
+ newsroom/build/features/front-e.mjs | 10 ++++++++++
+ 3 files changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index 1282a4813..0dab52ccc 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -294,3 +294,4 @@
+ .fe-town-b { font: 600 14px var(--sans); border: 1px solid var(--hair); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 12px; margin: 0 8px 0 0; cursor: pointer; min-height: 36px; }
+ .fe-town-q { width: 100%; box-sizing: border-box; font: 16px var(--sans); padding: 8px 10px; border: 1px solid var(--rule-2, var(--hair)); border-radius: 8px; margin: 0 0 8px; }
+ .fe-town-l { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow-y: auto; }
++.fe-chip { flex: none; } .fe-chip a { white-space: nowrap; } .fe-run { margin-bottom: 8px; }
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 715f12d40..e3ff8830f 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -7,7 +7,7 @@
+ <div class="fe-w"><div class="fe-dl"><time datetime="{{today}}">{{date}}</time><span class="fe-where">Portugal · town by town · Independent</span></div>
+ <header class="fe-mast"><a href="index.html" aria-label="{{name}}, the home page">{{wordmark}}</a></header>
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
+-<div class="fe-w fe-fw">{{fresh}}{{signals}}{{mytown}}</div>
++<div class="fe-w fe-fw">{{fresh}}{{signals}}{{running}}{{mytown}}</div>
+ {{lead}}
+ <div class="fe-w">{{nowline}}{{explainer}}</div>
+ <section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<section class="fe-reading" data-reading data-title="Your reading" data-note="Made in this browser from the pages you read. It is not sent anywhere." data-empty="Your map fills as you read." data-count="{p} pages, {t} topics, {l} places" data-open="Open the full graph" data-clear="Clear my reading" aria-label="Your reading"></section><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
+@@ -62,6 +62,9 @@
+ <!-- item:sigweather --><li class="fe-chip{{old}}"><a href="weather/index.html">Weather and warnings <small>read {{when}}</small></a></li>
+ <!-- item:sigevents --><li class="fe-chip"><a href="https://events.promptugal.news/" target="_blank" rel="noopener">{{n}} events coming up <small>{{m}} on {{day}}</small></a></li>
+ <!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="No story of ours for this town yet." data-newest="Newest story" data-open="Open {name}" data-count="{n} local stories, {m} on the AI map" data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
++<!-- item:running --><ul class="fe-sig fe-run" aria-label="Running stories">{{chips}}</ul>
++<!-- item:runcnt --> <small>{{n}}</small>
++<!-- item:runchip --><li class="fe-chip"><a href="{{href}}">{{name}}{{cnt}}</a></li>
+ <!-- item:now --><p class="fe-now"><b>Now in the Algarve</b> {{bits}} <small>{{read}}<a href="algarve/index.html">by town</a></small></p>
+ <!-- item:nowread -->read {{at}} · 
+ <!-- item:nowlink --><a href="{{href}}" target="_blank" rel="noopener">{{text}}</a>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index baa4b0ee2..11ec88789 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -262,6 +262,16 @@ function fillE(page, ctx) {
+         // "Your town" (homepage review item 4): every place with a page, its newest signed story of ours and its counts, as inert JSON; the choice is made in the browser and kept there
+         // (assets/front-e/front-e.js). Only our own stories and counts: no outside headline, no IPMA value.
+         mytown: many('mytown', [{ json: JSON.stringify(PR.filter(r => r.p.path).map(r => ({ id: r.p.id, name: r.p.name, path: r.p.path + 'index.html', n: r.news, m: r.map, a: r.a ? { href: r.a.rel, title: String(r.a.meta.title || ''), date: dayOf(dateOf(ctx, r.a) || r.a.meta.date) } : null }))).replace(/</g, '\\u003c') }]),
++        // the Running stories strip (homepage review item 11): the correspondent's front-page.json "running" (a name and the slugs on it, set by them, never inferred);
++        // a slug that is not a published article is skipped (frontOrder leaves out withdrawn articles and "Withdrawn" stubs), a set with none is dropped, at most five
++        running: (() => {
++            const R = FP && Array.isArray(FP.running) ? FP.running : [], chips = []
++            for (const r of R.slice(0, 5)) {
++                const arts = (Array.isArray(r && r.articles) ? r.articles : []).map(sl => bySlug.get(sl)).filter(Boolean), nm = String((r && r.name) || '').trim().slice(0, 40)
++                if (nm && arts.length) chips.push(put(item('runchip'), { href: esc(arts[0].rel), name: esc(nm), cnt: arts.length > 1 ? many('runcnt', [{ n: String(arts.length) }]) : '' }))
++            }
++            return chips.length ? many('running', [{ chips: chips.join('') }]) : ''
++        })(),
+         fresh: (() => {
+             const U = FP && /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(FP.updated || '') ? FP.updated : '', dd = a => dayOf(dateOf(ctx, a) || a.meta.date)
+             const newest = fo.map(dd).filter(Boolean).sort().pop(), ld = theLead ? dd(theLead) : ''
+-- 
+2.43.0
+
