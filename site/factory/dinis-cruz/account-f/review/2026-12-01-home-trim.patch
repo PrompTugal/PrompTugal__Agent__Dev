@@ -1,0 +1,65 @@
+From 436bcd5cbda315ea0559c8c130e2f23992af8d7b Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 08:42:10 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home is about 0.8 screen
+ shorter on a phone (cl-6.designer: 12.7 screens, over budget): six Algarve
+ towns not nine, six briefing lines not eight, an event on one line; the count
+ text follows; desktop unchanged
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          | 9 +++++++++
+ assets/front-e/front-e.tmpl         | 2 +-
+ newsroom/build/features/front-e.mjs | 2 +-
+ 3 files changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index bfd25ac27..304d66674 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -302,3 +302,12 @@
+ .fe-lr .fe-dt { font-size: 11px; } .fe-lo > a { flex: 0 1 auto; }
+ .fe-evm { margin: 6px 0 0; font: 13px var(--sans); } .fe-ev .fe-lr a { flex: 0 1 auto; }
+ .fe-ev .fe-lr { white-space: normal; flex-wrap: wrap; row-gap: 0; } .fe-ev .fe-lr small { flex: 1 1 100%; color: var(--ink-3, #555); }
++
++/* trimming the home on a phone (cl-6.designer, 1 Dec: over the 12.1-screen budget): six Algarve towns, not nine (My town and "All towns" reach the rest), and an event is one line */
++.fe-np { display: none; }
++@media (max-width: 760px) {
++    .fe-nd { display: none; } .fe-np { display: inline; }
++    .fe-pl > ul > li:nth-child(n+7) { display: none; }
++    .fe-ev .fe-lr { white-space: nowrap; flex-wrap: nowrap; } .fe-ev .fe-lr small { display: none; }
++    .fe-brf li:nth-child(n+7) { display: none; }   /* a 30-second briefing: six lines on a phone */
++}
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index e590bbff2..d63858ce1 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -12,7 +12,7 @@
+ {{latest}}
+ {{events}}
+ <div class="fe-w">{{nowline}}{{explainer}}</div>
+-<section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<section class="fe-reading" data-reading data-title="Your reading" data-note="Made in this browser from the pages you read. It is not sent anywhere." data-empty="Your map fills as you read." data-count="{p} pages, {t} topics, {l} places" data-open="Open the full graph" data-clear="Clear my reading" aria-label="Your reading"></section><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
++<section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<section class="fe-reading" data-reading data-title="Your reading" data-note="Made in this browser from the pages you read. It is not sent anywhere." data-empty="Your map fills as you read." data-count="{p} pages, {t} topics, {l} places" data-open="Open the full graph" data-clear="Clear my reading" aria-label="Your reading"></section><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · <span class="fe-nd">{{places_shown}}</span><span class="fe-np">{{places_shown_phone}}</span> of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
+ <div class="fe-w fe-colsw"><div class="fe-cols">
+ <section class="fe-brf"><h2 class="fe-h">National and international</h2><ol>{{#briefing}}</ol></section>
+ <section class="fe-stories"><h2 class="fe-h">{{stories_h}}</h2>{{#stories}}</section>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 3ab85cbce..24552aac5 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -320,7 +320,7 @@ function fillE(page, ctx) {
+         spectrum: stripHtml(ctx, ''),   // GAMMA-Ray's cards under the lead (THE RESTART: the agentic edition), left out with no data
+         ...(() => { const tk = PR.filter(r => r.a || r.n).map(r => r.a ? { href: r.a.rel, date: r.a.meta.date, when: esc(r.p.name), what: esc(cut(r.a.meta.title, 80)), where: '' } : { href: r.p.path + 'index.html', date: '', when: esc(r.p.name), what: esc(cut(r.n.title || r.n.headline || '', 80)), where: '' })
+             return { '#week': many('week', tk), '#week_again': many('week', tk.map(w => ({ ...w, tab: ' tabindex="-1"' }))) } })(),
+-        places_all: `All ${algTowns.length} towns`, places_shown: String(Math.min(ALG_CAP, algTowns.length)), places_total: String(algTowns.length), places_intro: esc(PL.copy?.home_places_intro || ''), ptmap: ptMap(ctx, PR), ptmap_alg: ptMap(ctx, PR, new Set(algTowns.slice(0, ALG_CAP).map(r => r.p.id)), { lon0: -9.05, lon1: -7.3, lat0: 36.9, lat1: 37.55 }),
++        places_all: `All ${algTowns.length} towns`, places_shown: String(Math.min(ALG_CAP, algTowns.length)), places_shown_phone: String(Math.min(6, ALG_CAP, algTowns.length)), places_total: String(algTowns.length), places_intro: esc(PL.copy?.home_places_intro || ''), ptmap: ptMap(ctx, PR), ptmap_alg: ptMap(ctx, PR, new Set(algTowns.slice(0, ALG_CAP).map(r => r.p.id)), { lon0: -9.05, lon1: -7.3, lat0: 36.9, lat1: 37.55 }),
+         ptk: (() => { const day = PR.filter(r => r.day), wk = PR.filter(r => r.wk && !r.day), n = wk.length + day.length
+             // dates, not "today" or "this week", which go stale when a built page is served later (designer@, 27 Nov); an entry only when its count is above zero
+             const to = dayOf(ctx.TODAY), ago = k => new Date(Date.parse(to) - k * 864e5).toISOString().slice(0, 10)
+-- 
+2.43.0
+
