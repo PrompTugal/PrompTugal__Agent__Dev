@@ -1,0 +1,34 @@
+From 37666abed0a0b8ee0702567442d40ecc1b235858 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 06:03:14 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the gate also fails if the home's
+ Your town data holds a stub titled Withdrawn (cl-6.security's condition on
+ Your town)
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/withdrawn.mjs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/newsroom/build/features/withdrawn.mjs b/newsroom/build/features/withdrawn.mjs
+index 0c63c61bf..ee154d119 100644
+--- a/newsroom/build/features/withdrawn.mjs
++++ b/newsroom/build/features/withdrawn.mjs
+@@ -26,8 +26,8 @@ export function validate(gate) {
+         if (!h.includes(W.notice)) out.push(`withdrawn: ${rel} does not show the notice`)
+         if (!/<meta name="robots" content="noindex/.test(h)) out.push(`withdrawn: ${rel} is not noindex`)
+     }
+-    // the home page lists no withdrawn article (cl-6.designer's homepage review, item 1): a link to one is a failure
+-    if (gate.generated.has('index.html')) { const home = gate.text('index.html'); for (const s of W.articles) if (home.includes(`articles/${s}.html`)) out.push(`withdrawn: the home page links the withdrawn article ${s}`); if (/>Withdrawn</.test(home)) out.push('withdrawn: the home page lists a stub titled Withdrawn') }
++    // the home page lists no withdrawn article (cl-6.designer's homepage review, item 1): a link to one, or a stub titled Withdrawn as a row, a chip or in the Your town data, is a failure
++    if (gate.generated.has('index.html')) { const home = gate.text('index.html'); for (const s of W.articles) if (home.includes(`articles/${s}.html`)) out.push(`withdrawn: the home page links the withdrawn article ${s}`); if (/>Withdrawn<|"title":"Withdrawn"/.test(home)) out.push('withdrawn: the home page lists a stub titled Withdrawn') }
+     for (const s of sigsOf()) if (!drop.has(s)) out.push(`withdrawn: ${s} is not left out of the deploy`)
+     for (const f of ['llms.txt', 'sitemap.xml']) { const t = gate.text(f); for (const rel of relsOf()) if (t.includes(rel)) out.push(`withdrawn: ${f} still names ${rel}`) }
+     return out
+-- 
+2.43.0
+
