@@ -1,0 +1,109 @@
+From e1104a2a19aa262570ad7a53da3eee69e2154207 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 04:11:20 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home's freshness line under
+ the masthead: when the front page was set, 'Nothing new since' the newest
+ story, 'Lead from' an old lead; the browser adds 'N h ago' within a day
+ (homepage review item 2)
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          |  4 +++-
+ assets/front-e/front-e.js           |  9 ++++++++-
+ assets/front-e/front-e.tmpl         |  3 +++
+ newsroom/build/features/front-e.mjs | 10 ++++++++++
+ 4 files changed, 24 insertions(+), 2 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index e27c67cd8..cec780f8f 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -226,7 +226,7 @@
+     html[data-design="e"] .fe.pt-design[data-design-of="e"] { display: flex; flex-direction: column; }
+     html[data-design="e"] .fe.pt-design[data-design-of="e"] > * { width: 100%; min-width: 0; box-sizing: border-box; }   /* auto side margins in a column flex shrink an item to its content: the Ask band was 352 px at 320 (cl-6.designer, N3) */
+     .fe-colsw, .fe-cols, .fe-ptb { display: contents; }
+-    .fe > .fe-w:first-child { order: 0; } .fe > .fe-band { order: 10; } .fe > .fe-iv { order: 15; } .fe > .fe-w:not(.fe-colsw):not(.fe-ptb):not(.fe-ask):not(:first-child):not(.fe-iv) { order: 20; }
++    .fe > .fe-w:first-child { order: 0; } .fe > .fe-band { order: 10; } .fe > .fe-iv { order: 15; } .fe > .fe-fw { order: 5; } .fe > .fe-w:not(.fe-colsw):not(.fe-ptb):not(.fe-ask):not(:first-child):not(.fe-iv):not(.fe-fw) { order: 20; }
+     .fe-brf { order: 30; } .fe-stories { order: 40; } .fe-pl { order: 50; } .fe-ptb-map { order: 60; } .fe-colsw .fe-cols > .fe-nx { order: 70; } .fe > .fe-nums { order: 80; } .fe > .fe-ask { order: 90; }
+     .fe-brf, .fe-stories, .fe-pl, .fe-ptb-map, .fe-nx { padding-left: var(--gutter) !important; padding-right: var(--gutter) !important; box-sizing: border-box; width: 100%; max-width: var(--page); margin-left: auto; margin-right: auto; }
+     .fe-colsw .fe-cols > section.fe-brf, .fe-colsw .fe-cols > section.fe-stories { padding-left: var(--gutter) !important; padding-right: var(--gutter) !important; }   /* beats '.fe-cols > section { padding: 0 !important }' (cl-6.synthetic: both sat at x 0) */
+@@ -285,3 +285,5 @@
+     .fe-st.big { grid-template-columns: minmax(0, 1fr) 96px; }
+     .fe-st.big .fe-pthumb { max-width: none; margin-top: 0; }
+ }
++
++.fe-fresh { margin: 6px 0 10px; font: 13px/1.4 var(--mono, monospace); color: var(--ink-2, var(--ink)); } .fe-fresh b { font-weight: 700; } .fe-fresh .fe-ago { opacity: .8; }
+diff --git a/assets/front-e/front-e.js b/assets/front-e/front-e.js
+index de888cc30..5e52fed40 100644
+--- a/assets/front-e/front-e.js
++++ b/assets/front-e/front-e.js
+@@ -20,6 +20,13 @@
+             if (end && end < now) li.remove(); else if (++shown > 6) li.remove()
+         })
+     }
++    // the freshness line: within a day of the update the browser adds how long ago ("2 h ago"); older, the built date stays (a built page is served later, so no relative word is baked in)
++    function fresh() {
++        var t = document.querySelector('.fe-up'), at = t && Date.parse(t.getAttribute('datetime')), d = Date.now() - at
++        if (!at || !(d >= 0 && d < 864e5)) return
++        var m = Math.round(d / 6e4), s = m < 60 ? (m < 2 ? 'just now' : m + ' min ago') : Math.floor(m / 60) + ' h ago'
++        t.insertAdjacentHTML('afterend', ' <small class="fe-ago">(' + s + ')</small>')
++    }
+     // the interviews band (features/interviews.mjs) is in the page's body, which E's design hides: bring it into E,
+     // right after the lead (sherpa@'s R5, 10 November: on a phone no reader saw either interview)
+     function interviews() {
+@@ -27,5 +34,5 @@
+         if (!band || !lead || lead.parentNode.querySelector(':scope > .fe-iv')) return
+         var box = document.createElement('section'); box.className = 'fe-iv fe-w'; box.appendChild(band); lead.parentNode.insertBefore(box, lead.nextSibling)
+     }
+-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ready(); interviews() }); else { ready(); interviews() }
++    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ready(); interviews(); fresh() }); else { ready(); interviews(); fresh() }
+ })()
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index e43985194..b28794d37 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -7,6 +7,7 @@
+ <div class="fe-w"><div class="fe-dl"><time datetime="{{today}}">{{date}}</time><span class="fe-where">Portugal · town by town · Independent</span></div>
+ <header class="fe-mast"><a href="index.html" aria-label="{{name}}, the home page">{{wordmark}}</a></header>
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
++<div class="fe-w fe-fw">{{fresh}}</div>
+ {{lead}}
+ <div class="fe-w">{{nowline}}{{explainer}}</div>
+ <section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<section class="fe-reading" data-reading data-title="Your reading" data-note="Made in this browser from the pages you read. It is not sent anywhere." data-empty="Your map fills as you read." data-count="{p} pages, {t} topics, {l} places" data-open="Open the full graph" data-clear="Clear my reading" aria-label="Your reading"></section><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
+@@ -55,6 +56,8 @@
+ <!-- item:mlbl --><text class="lbl" x="{{x}}" y="{{y}}" text-anchor="{{anchor}}">{{name}}</text>
+ <!-- item:mcnt --><text class="cnt" x="{{x}}" y="{{y}}">{{n}}</text>
+ <!-- item:mnext --><g class="next"><title>{{title}}: coming next</title><circle cx="{{x}}" cy="{{y}}" r="3.2"/><text x="{{lx}}" y="{{ly}}">{{title}}</text></g>
++<!-- item:fresh --><p class="fe-fresh"><b>Front page updated</b> {{upd}}{{notes}}</p>
++<!-- item:freshnote --> · {{text}} {{date}}
+ <!-- item:now --><p class="fe-now"><b>Now in the Algarve</b> {{bits}} <small>{{read}}<a href="algarve/index.html">by town</a></small></p>
+ <!-- item:nowread -->read {{at}} · 
+ <!-- item:nowlink --><a href="{{href}}" target="_blank" rel="noopener">{{text}}</a>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index c5fdbcbb9..71ed36cee 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -244,6 +244,16 @@ function fillE(page, ctx) {
+         today: ctx.TODAY, date: `${ctx.DAY(ctx.TODAY)} ${y}`, opening_at: openingAt, opening_in: days > 0 ? `${days}d` : '', name: esc(ctx.SITE.name), wordmark: WORDMARK(''),
+         '#nav': many('nav', ctx.NAV.nav.map(n => ({ href: n.href, label: esc(n.label), cur: n.id === 'now' ? ' aria-current="page"' : '' }))),
+         lead: lead(ctx, theLead),
++        // the freshness line (cl-6.designer's homepage review, item 2): when the page was set, and by dates, never "today", which goes stale in a built page
++        fresh: (() => {
++            const U = FP && /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(FP.updated || '') ? FP.updated : '', dd = a => dayOf(dateOf(ctx, a) || a.meta.date)
++            const newest = fo.map(dd).filter(Boolean).sort().pop(), ld = theLead ? dd(theLead) : ''
++            const notes = []
++            if (newest) notes.push(ageDays(ctx, newest) >= 1 ? { text: 'Nothing new since', date: nice(ctx, newest) } : { text: 'Newest story', date: nice(ctx, newest) })
++            if (ld && ageDays(ctx, ld) > 2) notes.push({ text: 'Lead from', date: nice(ctx, ld) })
++            const upd = U ? `<time class="fe-up" datetime="${U}">${dayOf(U).slice(8).replace(/^0/, '')} ${new Date(dayOf(U) + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })} ${U.slice(11, 16)} UTC</time>` : ''
++            return upd || notes.length ? many('fresh', [{ upd, notes: many('freshnote', notes) }]) : ''
++        })(),
+         explainer: (() => { const x = FP && FP.explainer, rel = x && typeof x.path === 'string' ? x.path : ''   // the correspondent's link to the pay-for-what-you-read page: shown only for a page that exists
+             return /^[a-z0-9-]+(\/[a-z0-9-]+)*\/index\.html$/.test(rel) && typeof x.label === 'string' && x.label.trim() && fs.existsSync(path.join(ctx.ROOT, 'content', rel.replace(/index\.html$/, 'index.md'))) ? many('explainer', [{ href: esc(rel), label: esc(cut(x.label.trim(), 80)) }]) : '' })(),
+         spectrum: stripHtml(ctx, ''),   // GAMMA-Ray's cards under the lead (THE RESTART: the agentic edition), left out with no data
+-- 
+2.43.0
+
