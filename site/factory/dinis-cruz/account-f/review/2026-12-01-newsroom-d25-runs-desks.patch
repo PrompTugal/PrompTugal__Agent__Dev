@@ -1,0 +1,133 @@
+From 3635ca1dc4c462f12e8a7141d774f5a6dea9ac2d Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 07:32:56 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the newsroom's runs and desks
+ pages and the desks API leave out Web Summit page addresses in agents' text
+ (D25): the host stays, the path goes; baseline 56 to 51
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/desks.mjs          |  3 ++-
+ newsroom/build/features/newsroom-model.mjs |  5 +++--
+ newsroom/build/lib/ws-scrub.mjs            |  5 +++++
+ newsroom/build/tests/test_ws_scrub.mjs     | 11 +++++++++++
+ newsroom/build/ws-citations-baseline.json  |  7 +------
+ 5 files changed, 22 insertions(+), 9 deletions(-)
+ create mode 100644 newsroom/build/lib/ws-scrub.mjs
+ create mode 100644 newsroom/build/tests/test_ws_scrub.mjs
+
+diff --git a/newsroom/build/features/desks.mjs b/newsroom/build/features/desks.mjs
+index 229084d45..33d8823e7 100644
+--- a/newsroom/build/features/desks.mjs
++++ b/newsroom/build/features/desks.mjs
+@@ -9,6 +9,7 @@
+ //              content/newsroom/desks.md: this file only fills its <!-- desks:* --> markers.
+ // The researcher's own summaries stay in its vault (41j3e9s9): only what the curator copied into its runs is here.
+ import fs from 'node:fs'
++import { scrubDeep } from '../lib/ws-scrub.mjs'
+ import { day10 } from '../lib/present.mjs'
+ import { isWsAddr } from '../lib/wsonly.mjs'
+ export const order = 72
+@@ -19,7 +20,7 @@ function model(ctx) {
+     if (cached) return cached
+     // Load
+     const runs = fs.readdirSync(ctx.R('desks/curator')).filter(f => /^\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(f)).sort().map(f => `desks/curator/${f}`)
+-        .map(f => ({ file: f, d: ctx.readJSON(f) }))
++        .map(f => ({ file: f, d: scrubDeep(ctx.readJSON(f)) }))
+     const articles = ctx.content.filter(p => p.rel.startsWith('articles/') && p.meta.story)
+         .map(p => ({ story: String(p.meta.story), title: p.meta.title, rel: p.rel, date: day10(p.meta.date) }))
+     // Extract and transform
+diff --git a/newsroom/build/features/newsroom-model.mjs b/newsroom/build/features/newsroom-model.mjs
+index 558331757..bd0ab5fac 100644
+--- a/newsroom/build/features/newsroom-model.mjs
++++ b/newsroom/build/features/newsroom-model.mjs
+@@ -3,6 +3,7 @@
+ // by newsroom/tools/desks-snapshot.mjs), joined into runs, agents, releases and the pipeline. Read once per build. No
+ // git, no network: everything comes from committed files. Not a feature by itself (no hook); features/newsroom.mjs uses it.
+ import fs from 'node:fs'
++import { scrubDeep } from '../lib/ws-scrub.mjs'
+ import path from 'node:path'
+ import { ms } from './newsroom-draw.mjs'
+ 
+@@ -16,13 +17,13 @@ export function readLedger(ctx) {
+     const dir = ctx.R('data/newsroom/runs')
+     if (!fs.existsSync(dir)) return []
+     return fs.readdirSync(dir).filter(f => f.endsWith('.jsonl')).sort()
+-        .flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map((l, i) => ({ ...JSON.parse(l), _file: `data/newsroom/runs/${f}`, _line: i + 1 })))
++        .flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map((l, i) => ({ ...scrubDeep(JSON.parse(l)), _file: `data/newsroom/runs/${f}`, _line: i + 1 })))
+ }
+ 
+ let cache
+ export function model(ctx) {
+     if (cache) return cache
+-    const roster = ctx.readJSON('data/newsroom/agents.json'), plan = ctx.readJSON('data/newsroom/plan.json'), team = ctx.readJSON('data/newsroom/team-site.json')
++    const roster = ctx.readJSON('data/newsroom/agents.json'), plan = ctx.readJSON('data/newsroom/plan.json'), team = scrubDeep(ctx.readJSON('data/newsroom/team-site.json'))
+     const ledger = readLedger(ctx).sort((a, b) => a.when.localeCompare(b.when) || a.landed.localeCompare(b.landed))
+     const agents = roster.agents.map(a => ({ ...a, runs: [] }))
+     const byName = new Map(agents.filter(a => a.name).map(a => [a.name, a]))
+diff --git a/newsroom/build/lib/ws-scrub.mjs b/newsroom/build/lib/ws-scrub.mjs
+new file mode 100644
+index 000000000..b7417a3cd
+--- /dev/null
++++ b/newsroom/build/lib/ws-scrub.mjs
+@@ -0,0 +1,5 @@
++// A Web Summit address in free text an agent wrote (a run's summary, a desk's note) keeps the host and loses the path (cl-6.rights D24/D25: a mention, not a citation).
++// The definition of an address is lib/ws-cite.mjs's (read here, never changed). Used where the newsroom pages are made from the runs ledger and the desks' files.
++import { WS_ADDR } from './ws-cite.mjs'
++export const scrubWs = s => typeof s === 'string' ? s.replace(WS_ADDR, 'websummit.com/ (path removed)') : s
++export const scrubDeep = v => Array.isArray(v) ? v.map(scrubDeep) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scrubDeep(x)])) : scrubWs(v)
+diff --git a/newsroom/build/tests/test_ws_scrub.mjs b/newsroom/build/tests/test_ws_scrub.mjs
+new file mode 100644
+index 000000000..b4e3b7028
+--- /dev/null
++++ b/newsroom/build/tests/test_ws_scrub.mjs
+@@ -0,0 +1,11 @@
++#!/usr/bin/env node
++/* test_ws_scrub.mjs: an address on Web Summit's host in a run's or a desk's text keeps the host and loses the path; a pointer stays. */
++import { scrubWs, scrubDeep } from '../lib/ws-scrub.mjs'
++let bad = 0
++const t = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`FAIL ${what}: ${JSON.stringify(got)}`) } }
++t('path', scrubWs('a speaker (websummit.com/speakers/)'), 'a speaker (websummit.com/ (path removed))')
++t('pointer', scrubWs('see websummit.com/schedule/'), 'see websummit.com/schedule/')
++t('deep', scrubDeep({ a: ['x websummit.com/blog/y'], n: 3 }), { a: ['x websummit.com/ (path removed)'], n: 3 })
++t('not a string', scrubDeep({ n: null, k: 4 }), { n: null, k: 4 })
++if (bad) process.exit(1)
++console.log('test_ws_scrub: ok')
+diff --git a/newsroom/build/ws-citations-baseline.json b/newsroom/build/ws-citations-baseline.json
+index ccd24d855..752b32b22 100644
+--- a/newsroom/build/ws-citations-baseline.json
++++ b/newsroom/build/ws-citations-baseline.json
+@@ -1,6 +1,6 @@
+ {
+  "about": "The ratchet of newsroom/build/features/ws-citations.mjs: each served file that cites a websummit.com attendee or session page, with how many times. The gate fails a file that is not here or that cites more. It only goes down: newsroom/tools/ws-baseline.mjs lowers it as the clean-up of cl-6.rights D16, D17 and D23 lands.",
+- "measured_at": "2026-12-01T05:20Z",
++ "measured_at": "2026-12-01T07:27Z",
+  "rule": "whole-host-1",
+  "files": {
+   "/api/v1/articles/ai-act-first-harmonised-standard.json": 1,
+@@ -17,7 +17,6 @@
+   "/api/v1/articles/wpp-call-transcripts-to-jira.json": 1,
+   "/api/v1/i18n/articles/segments.json": 37,
+   "/api/v1/newsroom/decision-graph.json": 1,
+-  "/api/v1/newsroom/desks.json": 1,
+   "/api/v1/search-docs.json": 6,
+   "/articles/ai-act-first-harmonised-standard.html": 1,
+   "/articles/ai-act-first-harmonised-standard.md": 1,
+@@ -53,10 +52,6 @@
+   "/newsroom/decisions/promptugal-for-investors/index.md": 1,
+   "/newsroom/decisions/registering-and-the-press-pass/index.html": 2,
+   "/newsroom/decisions/registering-and-the-press-pass/index.md": 1,
+-  "/newsroom/desks/index.html": 1,
+-  "/newsroom/desks/index.md": 1,
+-  "/newsroom/runs/index.html": 9,
+-  "/newsroom/runs/index.md": 9,
+   "/summit/index.html": 2,
+   "/summit/index.md": 2
+  }
+-- 
+2.43.0
+
