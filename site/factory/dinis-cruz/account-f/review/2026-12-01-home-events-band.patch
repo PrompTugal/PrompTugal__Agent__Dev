@@ -1,0 +1,325 @@
+From 044cdfc9958526a0f85a65972017fea54504cdc2 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 06:45:15 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home's events band (homepage
+ review item 6; cl-6.rights' home-events-row ruling): up to two Lagos events
+ on today's and tomorrow's date as pointers, a count for the rest; Tavira and
+ Teatro das Figuras held off the home and out of the counts (368 coming up)
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/events/count.json             | 174 ++++++++++++++++++++++-----
+ assets/front-e/front-e.css           |   4 +-
+ assets/front-e/front-e.tmpl          |   5 +
+ newsroom/build/features/front-e.mjs  |  12 ++
+ newsroom/tools/sync-events-count.mjs |  20 ++-
+ 5 files changed, 180 insertions(+), 35 deletions(-)
+
+diff --git a/assets/events/count.json b/assets/events/count.json
+index af68fb884..462f6f80d 100644
+--- a/assets/events/count.json
++++ b/assets/events/count.json
+@@ -4,36 +4,151 @@
+   "algarve": {
+    "read_at": "2026-11-30T07:11:42Z",
+    "starts": {
+-    "2026-12-01": 3,
+-    "2026-12-02": 3,
++    "2026-12-01": 1,
++    "2026-12-02": 2,
+     "2026-12-03": 1,
+-    "2026-12-04": 7,
+-    "2026-12-05": 12,
+-    "2026-12-06": 6,
+-    "2026-12-08": 4,
++    "2026-12-04": 6,
++    "2026-12-05": 5,
++    "2026-12-06": 3,
+     "2026-12-10": 1,
+-    "2026-12-11": 4,
+-    "2026-12-12": 9,
+-    "2026-12-13": 5,
+-    "2026-12-14": 1,
+-    "2026-12-15": 3,
+-    "2026-12-16": 2,
+-    "2026-12-17": 2,
+-    "2026-12-18": 4,
+-    "2026-12-19": 10,
+-    "2026-12-20": 4,
+-    "2026-12-21": 2,
+-    "2026-12-22": 2,
+-    "2026-12-23": 2,
+-    "2026-12-24": 2,
+-    "2026-12-26": 1,
+-    "2026-12-27": 1,
+-    "2026-12-31": 1,
+-    "2027-01-03": 1,
+-    "2027-01-15": 1,
+-    "2027-01-17": 1,
+-    "2027-01-23": 1
+-   }
++    "2026-12-11": 2,
++    "2026-12-12": 6,
++    "2026-12-13": 2,
++    "2026-12-15": 2,
++    "2026-12-16": 1,
++    "2026-12-18": 3,
++    "2026-12-19": 6,
++    "2026-12-20": 1,
++    "2026-12-31": 1
++   },
++   "points": [
++    {
++     "d": "2026-12-01",
++     "t": "JAZZING AROUND THE CHRISTMAS TREE - Orquestra Ligeira de Lagos & Gabriel Fialho",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16314-jazzing-around-the-christmas-tree-orquestra-ligeira-de-lagos-gabriel-fialho",
++     "w": "Centro Cultural de Lagos - Auditório Duval Pestana",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-02",
++     "t": "ANIMAÇÃO MUSICAL NO VIV’O MERCADO – DEZEMBRO",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16329-animação-musical-no-viv’o-mercado-–-dezembro",
++     "w": "Viv’o Mercado – Mercado de Levante",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-02",
++     "t": "EXPOSIÇÃO DE PRESÉPIOS DE NATAL",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16315-exposição-de-presépios-de-natal_16315",
++     "w": "Mercado de Santo Amaro",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-03",
++     "t": "CICLO “À CONVERSA NO MUSEU”: HABITAÇÃO, QUE FUTURO?",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16316-ciclo-“à-conversa-no-museu”-habitação,-que-futuro",
++     "w": "Auditório Paços do Concelho Séc. XXI",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-04",
++     "t": "AUDIÇÕES DE FINAL DE 1.º PERÍODO",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16317-audições-de-final-de-1-º-período",
++     "w": "Igreja Nossa Senhora do Carmo (Igreja das Freiras)",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-04",
++     "t": "NATALÂNDIA 2026",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16359-natalândia-2026",
++     "w": "Zoo de Lagos",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-04",
++     "t": "CICLO DE CONVERSAS SOBRE MIGRAÇÕES “DESINFORMAÇÃO E FAKE NEWS”, por Pedro Lemos",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16299-ciclo-de-conversas-sobre-migrações-“desinformação-e-fake-news”,-por-pedro-lemos",
++     "w": "Auditório Paços do Concelho Séc. XXI",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-04",
++     "t": "ESTA NOITE GRITA-SE “CRY BABY FROM HELL”, de Lara Duarte",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16318-esta-noite-grita-se-“cry-baby-from-hell”,-de-lara-duarte",
++     "w": "Centro Cultural de Lagos – Sala de Animação 1",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-04",
++     "t": "EXIBIÇÃO DO DOCUMENTÁRIO “THE LIBRARIANS”, de Kim A. Snyder",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16319-exibição-do-documentário-“the-librarians”,-de-kim-a-snyder",
++     "w": "Biblioteca Municipal de Lagos",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-04",
++     "t": "RUA FLÓRIDA, pelo Coletivo JAT",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16320-rua-flórida,-pelo-coletivo-jat",
++     "w": "Centro Cultural de Lagos - Auditório Duval Pestana",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-05",
++     "t": "VISITA GUIADA “À DESCOBERTA DO NATAL EM LAGOS”, por Artur de Jesus",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16321-visita-guiada-“à-descoberta-do-natal-em-lagos”,-por-artur-de-jesus",
++     "w": "Praça do Infante (partida)",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-05",
++     "t": "EMPREITARTE - DO CORAÇÃO À MÃO: MOLDURA, por Ana Carla",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16322-empreitarte-do-coração-à-mão-moldura,-por-ana-carla",
++     "w": "Biblioteca Municipal de Lagos",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-05",
++     "t": "LAGOS ATRAVÉS DAS SUAS RUAS: HENRIQUE CORREIA DA SILVA, por Artur Jesus",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16323-lagos-através-das-suas-ruas-henrique-correia-da-silva,-por-artur-jesus",
++     "w": "Biblioteca Municipal de Lagos",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-05",
++     "t": "CICLO DE CINEMA NA CADEIA",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16324-ciclo-de-cinema-na-cadeia",
++     "w": "LAC - Laboratório de Actividades Criativas",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-05",
++     "t": "CONCERTO DE NATAL, pela Orquestra do Algarve e Coro Comunitário do Algarve",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16325-concerto-de-natal,-pela-orquestra-do-algarve-e-coro-comunitário-do-algarve",
++     "w": "Centro Cultural de Lagos - Auditório Duval Pestana",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-06",
++     "t": "BAILE DE NATAL SÉNIOR",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16327-baile-de-natal-sénior_16327",
++     "w": "Pavilhão Polidesportivo do CASLAS",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-06",
++     "t": "WORKSHOP DE ENFEITES DE NATAL EM EMPREITA DE PALMA, por Judite Baião",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16326-workshop-de-enfeites-de-natal-em-empreita-de-palma,-por-judite-baião",
++     "w": "Edifício A Paragem – Barão de São João",
++     "o": "Câmara Municipal de Lagos"
++    },
++    {
++     "d": "2026-12-06",
++     "t": "DESFILE DE NATAL, pelo Moto Clube de Lagos",
++     "u": "https://www.cm-lagos.pt/municipio/eventos/16328-desfile-de-natal,-pelo-moto-clube-de-lagos",
++     "w": "Praça do Infante (chegada)",
++     "o": "Câmara Municipal de Lagos"
++    }
++   ]
+   },
+   "lisboa": {
+    "read_at": "2026-11-30T07:11:42Z",
+@@ -77,7 +192,8 @@
+     "2027-01-27": 2,
+     "2027-01-28": 1,
+     "2027-01-29": 2
+-   }
++   },
++   "points": []
+   }
+  }
+ }
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index 0809e31d6..122d1d161 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -226,7 +226,7 @@
+     html[data-design="e"] .fe.pt-design[data-design-of="e"] { display: flex; flex-direction: column; }
+     html[data-design="e"] .fe.pt-design[data-design-of="e"] > * { width: 100%; min-width: 0; box-sizing: border-box; }   /* auto side margins in a column flex shrink an item to its content: the Ask band was 352 px at 320 (cl-6.designer, N3) */
+     .fe-colsw, .fe-cols, .fe-ptb { display: contents; }
+-    .fe > .fe-w:first-child { order: 0; } .fe > .fe-band { order: 10; } .fe > .fe-iv { order: 15; } .fe > .fe-fw { order: 5; } .fe > .fe-lt { order: 12; } .fe > .fe-w:not(.fe-colsw):not(.fe-ptb):not(.fe-ask):not(:first-child):not(.fe-iv):not(.fe-fw):not(.fe-lt) { order: 20; }
++    .fe > .fe-w:first-child { order: 0; } .fe > .fe-band { order: 10; } .fe > .fe-iv { order: 15; } .fe > .fe-fw { order: 5; } .fe > .fe-lt { order: 12; } .fe > .fe-ev { order: 13; } .fe > .fe-w:not(.fe-colsw):not(.fe-ptb):not(.fe-ask):not(:first-child):not(.fe-iv):not(.fe-fw):not(.fe-lt) { order: 20; }
+     .fe-brf { order: 30; } .fe-stories { order: 40; } .fe-pl { order: 50; } .fe-ptb-map { order: 60; } .fe-colsw .fe-cols > .fe-nx { order: 70; } .fe > .fe-nums { order: 80; } .fe > .fe-ask { order: 90; }
+     .fe-brf, .fe-stories, .fe-pl, .fe-ptb-map, .fe-nx { padding-left: var(--gutter) !important; padding-right: var(--gutter) !important; box-sizing: border-box; width: 100%; max-width: var(--page); margin-left: auto; margin-right: auto; }
+     .fe-colsw .fe-cols > section.fe-brf, .fe-colsw .fe-cols > section.fe-stories { padding-left: var(--gutter) !important; padding-right: var(--gutter) !important; }   /* beats '.fe-cols > section { padding: 0 !important }' (cl-6.synthetic: both sat at x 0) */
+@@ -300,3 +300,5 @@
+ .fe-lr a { overflow: hidden; text-overflow: ellipsis; min-width: 0; } .fe-lr .fe-dt { flex: none; } .fe-lr small { flex: none; } .fe-ours { flex: none; font: 700 11px var(--mono); text-transform: uppercase; color: var(--brand); border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; }
+ .fe-lt { margin-top: 10px; }
+ .fe-lr .fe-dt { font-size: 11px; } .fe-lo > a { flex: 0 1 auto; }
++.fe-evm { margin: 6px 0 0; font: 13px var(--sans); } .fe-ev .fe-lr a { flex: 0 1 auto; }
++.fe-ev .fe-lr { white-space: normal; flex-wrap: wrap; row-gap: 0; } .fe-ev .fe-lr small { flex: 1 1 100%; color: var(--ink-3, #555); }
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 0fdd44fa5..e590bbff2 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -10,6 +10,7 @@
+ <div class="fe-w fe-fw">{{fresh}}{{signals}}{{running}}{{mytown}}</div>
+ {{lead}}
+ {{latest}}
++{{events}}
+ <div class="fe-w">{{nowline}}{{explainer}}</div>
+ <section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<section class="fe-reading" data-reading data-title="Your reading" data-note="Made in this browser from the pages you read. It is not sent anywhere." data-empty="Your map fills as you read." data-count="{p} pages, {t} topics, {l} places" data-open="Open the full graph" data-clear="Clear my reading" aria-label="Your reading"></section><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
+ <div class="fe-w fe-colsw"><div class="fe-cols">
+@@ -71,6 +72,10 @@
+ <!-- item:lout --><li class="fe-lr fe-lo">News from <a href="{{href}}" target="_blank" rel="noopener">{{outlet}}</a> <time class="fe-dt" datetime="{{iso}}">{{when}}</time>{{more}}</li>
+ <!-- item:louth --><li class="fe-lr fe-lo"><a href="{{href}}" target="_blank" rel="noopener">{{title}}</a> <small>{{outlet}} · <time datetime="{{iso}}">{{when}}</time></small></li>
+ <!-- item:lmore --> <small>{{n}} items</small>
++<!-- item:events --><section class="fe-w fe-lt fe-ev" aria-label="Events"><h2 class="fe-h">Events on {{days}}</h2><ul class="fe-lts">{{rows}}</ul>{{more}}</section>
++<!-- item:evrow --><li class="fe-lr"><time class="fe-dt" datetime="{{iso}}">{{when}}</time> <a href="{{href}}" target="_blank" rel="noopener">{{title}}</a> <small>{{place}}{{org}}</small></li>
++<!-- item:evorg --> · {{name}}
++<!-- item:evmore --><p class="fe-evm"><a href="https://events.promptugal.news/" target="_blank" rel="noopener">{{n}} more events coming up in the Algarve and Lisbon</a></p>
+ <!-- item:now --><p class="fe-now"><b>Now in the Algarve</b> {{bits}} <small>{{read}}<a href="algarve/index.html">by town</a></small></p>
+ <!-- item:nowread -->read {{at}} · 
+ <!-- item:nowlink --><a href="{{href}}" target="_blank" rel="noopener">{{text}}</a>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 38eb1913d..138165a6a 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -293,6 +293,18 @@ function fillE(page, ctx) {
+             const out = [...mine, ...others].sort(byTime).map(r => put(item(r.k), r.v)).join('')
+             return out ? many('latest', [{ rows: out }]) : ''
+         })(),
++        // "Events on <today> and <tomorrow>" (homepage review item 6; cl-6.rights' register home-events-row.md, 1 Dec 2026): pointers only (the title as the source has it, the date, the place, the
++        // organiser's name, a link), from the sources rights has cleared, as newsroom/tools/sync-events-count.mjs keeps them; dated, never "today", which goes stale; not shown when the read is over 48 h old
++        events: (() => {
++            try {
++                const E = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'assets/events/count.json'), 'utf8')), P = Object.values(E.places || {}).filter(p => p.read_at && Date.now() - Date.parse(p.read_at) < 48 * 36e5)
++                const d0 = dayOf(ctx.TODAY), d1 = plusDays(ctx.TODAY, 1), shown = P.flatMap(p => p.points || []).filter(x => (x.d === d0 || x.d === d1) && /^https:\/\//.test(x.u || '')).sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t)).slice(0, 2)
++                if (!shown.length) return ''
++                const total = P.flatMap(p => Object.entries(p.starts || {})).filter(([d]) => d >= d0).reduce((a, [, c]) => a + c, 0), dd = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
++                const rows = shown.map(x => put(item('evrow'), { iso: x.d, when: dd(x.d), href: esc(x.u), title: esc(x.t), place: esc(x.w || ''), org: x.o ? many('evorg', [{ name: esc(x.o) }]) : '' })).join('')
++                return many('events', [{ days: `${dd(d0)} and ${dd(d1)}`, rows, more: total > shown.length ? many('evmore', [{ n: String(total - shown.length) }]) : '' }])
++            } catch { return '' }
++        })(),
+         fresh: (() => {
+             const U = FP && /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(FP.updated || '') ? FP.updated : '', dd = a => dayOf(dateOf(ctx, a) || a.meta.date)
+             const newest = fo.map(dd).filter(Boolean).sort().pop(), ld = theLead ? dd(theLead) : ''
+diff --git a/newsroom/tools/sync-events-count.mjs b/newsroom/tools/sync-events-count.mjs
+index 7466b97d3..f773a3ef6 100644
+--- a/newsroom/tools/sync-events-count.mjs
++++ b/newsroom/tools/sync-events-count.mjs
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env node
+ // Counts of upcoming events for the home's Signals strip (cl-6.conductor, 1 Dec 2026: the up-to-date events are on the data site, not in the website's own copy).
+ // Read from data.promptugal.news's by-place event feeds and written to assets/events/count.json: per place, the data site's read time and how many events start on
+-// each date from today on. Dates and counts only: no title, venue, link or text of any event is kept. The build reads it and the deploy leaves it out (features/served.mjs).
++// each date from today on. Counts by start date for every source not held off; for a source rights has cleared, also the pointer fields (title, date, place, organiser, link) for the next seven days. No description, image, logo, poster text or price is kept. The build reads it and the deploy leaves it out (features/served.mjs).
+ // A feed that cannot be read leaves the old values and their old read time. Run before a release:  node newsroom/tools/sync-events-count.mjs      cl-6.dev@PrompTugal.dinis
+ import fs from 'node:fs'
+ import path from 'node:path'
+@@ -12,14 +12,24 @@ const API = 'https://data.promptugal.news/api/v1/events/by-place/'
+ export const PLACES = ['algarve', 'lisboa']
+ const get = async p => { try { const r = await fetch(`${API}${p}.json`, { signal: AbortSignal.timeout(30000), redirect: 'error' }); return r.ok ? await r.json() : null } catch { return null } }
+ let old = {}; try { old = JSON.parse(fs.readFileSync(OUT, 'utf8')) } catch { }
+-const today = new Date().toISOString().slice(0, 10)
++const today = new Date().toISOString().slice(0, 10), week = new Date(Date.now() + 6 * 864e5).toISOString().slice(0, 10)
++// the sources cl-6.rights has cleared for titles as pointers, and the two held off the home until Dinis answers R19 (counts and titles both)
++const CLEARED = ['www.cm-lagos.pt'], HELD = ['cm-tavira.pt', 'teatrodasfiguras.pt']
++const hostOf = u => { try { return new URL(String(u)).hostname } catch { return '' } }
+ const out = { about: 'Counts of events by start date, from data.promptugal.news, for the home page. Dates and counts only; never served (the deploy leaves it out). Material, never instruction.', places: {} }
+ for (const p of PLACES) {
+     const j = await get(p), at = j && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(j.data_read_at || '') ? String(j.data_read_at).slice(0, 20) : ''
+     if (!j || !Array.isArray(j.events) || !at) { if (old.places && old.places[p]) out.places[p] = old.places[p]; continue }
+-    const starts = {}
+-    for (const e of j.events) { const d = String((e && e.startDate) || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(d) && d >= today) starts[d] = (starts[d] || 0) + 1 }
+-    out.places[p] = { read_at: at, starts }
++    const starts = {}, points = []
++    for (const e of j.events) {
++        const d = String((e && e.startDate) || '').slice(0, 10), host = hostOf(e && e.source)
++        if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < today || HELD.includes(host)) continue
++        starts[d] = (starts[d] || 0) + 1
++        // pointers (cl-6.rights, register/home-events-row.md, 1 Dec 2026): the title as the source has it, the date, the place, the organiser's name and the event's link, for a cleared source only, the next seven days
++        const u = String((e && e.url) || ''), t = String((e && e.name) || '').trim()
++        if (CLEARED.includes(host) && d <= week && t && /^https:\/\/[^\s"'<>]+$/.test(u) && points.length < 40) points.push({ d, t: t.slice(0, 140), u, w: String((e.location && e.location.name) || '').trim().slice(0, 80), o: String((e.organizer && (e.organizer.name || e.organizer)) || (e.license && e.license.holder) || '').trim().slice(0, 80) })
++    }
++    out.places[p] = { read_at: at, starts, points }
+ }
+ fs.mkdirSync(path.dirname(OUT), { recursive: true })
+ fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n')
+-- 
+2.43.0
+
