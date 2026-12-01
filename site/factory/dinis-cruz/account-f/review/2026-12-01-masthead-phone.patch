@@ -1,0 +1,38 @@
+From 6aee7c1ea736f340501a0efd4f4a4cdb84dfb40d Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 10:05:57 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the shared masthead 14 px shorter
+ on a phone, 131 to 117 px (cl-6.designer v5): spacing only, below 768 px; the
+ wordmark, logo and colours are untouched; checked on the home, an article, a
+ place page and /newsroom/status/ at 320, 375 and 1280 px
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/top/top.css | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/assets/top/top.css b/assets/top/top.css
+index 39933f7e8..ea30680ab 100644
+--- a/assets/top/top.css
++++ b/assets/top/top.css
+@@ -107,9 +107,10 @@ html .ctop, html .ctop-tagline, html .dateline, html header.mast, html nav.site
+     .em-xtab { display: inline; }
+     .em-tools .em-pill[data-nav="follow"], .em-tools .pt-app-btn, .em-tools .tool.ask, .tools .tool.ask { display: none !important; }
+     .em-where, .em-long { display: none; } .em-short { display: inline; } .em-dl { flex-wrap: wrap; }
+-    .em-dl { padding: 6px 0; }
+-    .em-mark { padding: 6px 0 4px; } .em-mark .wordmark { width: 240px; }
+-    .em-nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: 18px; padding: 9px 0 8px; white-space: nowrap; }
++    .em-dl { padding: 4px 0; }   /* the masthead nearer 120 px on a phone (cl-6.designer v5, 1 Dec 2026): spacing only; the wordmark, logo and colours are brand v2.0 */
++    .em-pill, .em-tools .tool, .em-tools .pt-app-btn, .em-tools .tool.meter { height: 28px; }
++    .em-mark { padding: 4px 0 2px; } .em-mark .wordmark { width: 240px; }
++    .em-nav { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: 18px; padding: 7px 0 6px; white-space: nowrap; }
+     .em-nav::-webkit-scrollbar { display: none; }
+     /* the strip scrolls sideways on a phone: its right edge fades so readers see there is more (cl-6.designer, 26 Nov); room at the end so the last item clears the fade */
+     .em-nav { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 32px; }
+-- 
+2.43.0
+
