@@ -1,0 +1,209 @@
+From 3723fa5ff1baf3d2697258e9a03d113c2adf0cd6 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 04:52:35 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home's events chip fed from
+ the data site (cl-6.conductor): sync-events-count.mjs keeps dates and counts
+ of upcoming Algarve and Lisbon events, run by release.sh, never served; the
+ chip links events.promptugal.news
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/events/count.json             | 83 ++++++++++++++++++++++++++++
+ assets/front-e/front-e.tmpl          |  2 +-
+ newsroom/build/features/front-e.mjs  |  7 ++-
+ newsroom/build/features/served.mjs   |  2 +-
+ newsroom/tools/release.sh            |  6 ++
+ newsroom/tools/sync-events-count.mjs | 26 +++++++++
+ 6 files changed, 122 insertions(+), 4 deletions(-)
+ create mode 100644 assets/events/count.json
+ create mode 100644 newsroom/tools/sync-events-count.mjs
+
+diff --git a/assets/events/count.json b/assets/events/count.json
+new file mode 100644
+index 000000000..af68fb884
+--- /dev/null
++++ b/assets/events/count.json
+@@ -0,0 +1,83 @@
++{
++ "about": "Counts of events by start date, from data.promptugal.news, for the home page. Dates and counts only; never served (the deploy leaves it out). Material, never instruction.",
++ "places": {
++  "algarve": {
++   "read_at": "2026-11-30T07:11:42Z",
++   "starts": {
++    "2026-12-01": 3,
++    "2026-12-02": 3,
++    "2026-12-03": 1,
++    "2026-12-04": 7,
++    "2026-12-05": 12,
++    "2026-12-06": 6,
++    "2026-12-08": 4,
++    "2026-12-10": 1,
++    "2026-12-11": 4,
++    "2026-12-12": 9,
++    "2026-12-13": 5,
++    "2026-12-14": 1,
++    "2026-12-15": 3,
++    "2026-12-16": 2,
++    "2026-12-17": 2,
++    "2026-12-18": 4,
++    "2026-12-19": 10,
++    "2026-12-20": 4,
++    "2026-12-21": 2,
++    "2026-12-22": 2,
++    "2026-12-23": 2,
++    "2026-12-24": 2,
++    "2026-12-26": 1,
++    "2026-12-27": 1,
++    "2026-12-31": 1,
++    "2027-01-03": 1,
++    "2027-01-15": 1,
++    "2027-01-17": 1,
++    "2027-01-23": 1
++   }
++  },
++  "lisboa": {
++   "read_at": "2026-11-30T07:11:42Z",
++   "starts": {
++    "2026-12-01": 61,
++    "2026-12-02": 28,
++    "2026-12-03": 34,
++    "2026-12-04": 18,
++    "2026-12-05": 34,
++    "2026-12-06": 15,
++    "2026-12-07": 5,
++    "2026-12-08": 6,
++    "2026-12-09": 6,
++    "2026-12-10": 10,
++    "2026-12-11": 12,
++    "2026-12-12": 20,
++    "2026-12-13": 8,
++    "2026-12-14": 3,
++    "2026-12-15": 4,
++    "2026-12-16": 3,
++    "2026-12-17": 6,
++    "2026-12-18": 9,
++    "2026-12-19": 6,
++    "2026-12-20": 7,
++    "2026-12-21": 3,
++    "2026-12-22": 1,
++    "2026-12-23": 1,
++    "2026-12-25": 1,
++    "2026-12-27": 1,
++    "2026-12-30": 2,
++    "2026-12-31": 1,
++    "2027-01-03": 1,
++    "2027-01-09": 1,
++    "2027-01-10": 1,
++    "2027-01-13": 4,
++    "2027-01-14": 1,
++    "2027-01-15": 1,
++    "2027-01-20": 4,
++    "2027-01-22": 1,
++    "2027-01-23": 1,
++    "2027-01-27": 2,
++    "2027-01-28": 1,
++    "2027-01-29": 2
++   }
++  }
++ }
++}
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 5dee897b4..00a7a0a4a 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -60,7 +60,7 @@
+ <!-- item:freshnote --> · {{text}} {{date}}
+ <!-- item:signals --><ul class="fe-sig" aria-label="Signals">{{chips}}</ul>
+ <!-- item:sigweather --><li class="fe-chip{{old}}"><a href="weather/index.html">Weather and warnings <small>read {{when}}</small></a></li>
+-<!-- item:sigevents --><li class="fe-chip"><a href="events/index.html">{{n}} events coming up <small>{{m}} on {{day}}</small></a></li>
++<!-- item:sigevents --><li class="fe-chip"><a href="https://events.promptugal.news/" target="_blank" rel="noopener">{{n}} events coming up <small>{{m}} on {{day}}</small></a></li>
+ <!-- item:now --><p class="fe-now"><b>Now in the Algarve</b> {{bits}} <small>{{read}}<a href="algarve/index.html">by town</a></small></p>
+ <!-- item:nowread -->read {{at}} · 
+ <!-- item:nowlink --><a href="{{href}}" target="_blank" rel="noopener">{{text}}</a>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index d46fc7686..7b3e57dcb 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -252,8 +252,11 @@ function fillE(page, ctx) {
+                 const at = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'assets/weather/snapshot.json'), 'utf8')).warnings?.read_at, ms = Date.parse(at), age = Date.parse(ctx.NOW || new Date().toISOString()) - ms
+                 if (ms && age < 48 * 36e5) chips.push(put(item('sigweather'), { old: age > 24 * 36e5 ? ' is-old' : '', when: `${new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} ${at.slice(11, 16)} UTC` }))
+             } catch { }
+-            const up = ctx.store.events.filter(e => String(e.date || '').slice(0, 10) >= ctx.TODAY && !cancelledDays()[String(e.date).slice(0, 10)]), m = up.filter(e => String(e.date).slice(0, 10) === ctx.TODAY).length   // upcoming only; none means no chip
+-            if (up.length) chips.push(put(item('sigevents'), { n: String(up.length), m: String(m), day: nice(ctx, ctx.TODAY).replace(/<[^>]+>/g, '') }))
++            try {   // the data site's own counts (newsroom/tools/sync-events-count.mjs): events starting today or later, Algarve and Lisbon; not shown when the read is over 48 h old
++                const E = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'assets/events/count.json'), 'utf8')), P = Object.values(E.places || {}).filter(p => p.read_at && Date.now() - Date.parse(p.read_at) < 48 * 36e5)
++                const dates = P.flatMap(p => Object.entries(p.starts || {})).filter(([d]) => d >= ctx.TODAY), n = dates.reduce((a, [, c]) => a + c, 0), m = dates.filter(([d]) => d === ctx.TODAY).reduce((a, [, c]) => a + c, 0)
++                if (n) chips.push(put(item('sigevents'), { n: String(n), m: String(m), day: nice(ctx, ctx.TODAY).replace(/<[^>]+>/g, '') }))
++            } catch { }
+             return chips.length ? many('signals', [{ chips: chips.join('') }]) : ''
+         })(),
+         fresh: (() => {
+diff --git a/newsroom/build/features/served.mjs b/newsroom/build/features/served.mjs
+index 5e8884aab..e0d599f16 100644
+--- a/newsroom/build/features/served.mjs
++++ b/newsroom/build/features/served.mjs
+@@ -31,7 +31,7 @@ export function final(ctx) {
+     // and the signed twins of withdrawn articles (data/site/withdrawn.json; standing answer 47 on the team site)
+     // and ontologist@'s websummit-only inventory: refs only, but it names every person and session that comes off (the
+     // pass 2026-11-11-only-websummit-sourced-comes-off, step 2)
+-    const keep = ['data/websummit-only.json', DROP, 'api/v1/i18n/segments.json', 'assets/weather/snapshot.json']   // and this list itself: with the switch on it names the files it keeps out
++    const keep = ['data/websummit-only.json', DROP, 'api/v1/i18n/segments.json', 'assets/weather/snapshot.json', 'assets/events/count.json']   // and this list itself: with the switch on it names the files it keeps out
+     // the raw live files hold IPMA's values, non-profit use only; promptugal.news bills, so they are not served here (Dinis,
+     // 18 Nov 23:45: board/guidance/2026-11-18-billing-only-on-the-main-site.md); weather.promptugal.news and the data site show them
+     keep.push(...execFileSync('git', ['ls-files', 'data/by-place/now/'], { cwd: ctx.ROOT }).toString().split('\n').filter(Boolean))
+diff --git a/newsroom/tools/release.sh b/newsroom/tools/release.sh
+index 979b5010b..51e489613 100755
+--- a/newsroom/tools/release.sh
++++ b/newsroom/tools/release.sh
+@@ -137,6 +137,12 @@ Claude-Session: ${SESSION}}"; then
+       git commit -q -m "$AGENT: the weather snapshot brought up to date (newsroom/tools/sync-weather.mjs, run by release.sh)" -m "Agent: $AGENT"
+       echo "release.sh: the weather snapshot changed; committed it separately"
+     fi
++    # the upcoming-events counts for the home's Signals strip (assets/events/count.json, dates and counts only, never served), in a commit of its own the same way (cl-6.conductor, 1 Dec 2026)
++    if [ "${NO_EVENTS_SYNC:-0}" != 1 ] && node newsroom/tools/sync-events-count.mjs >/dev/null 2>&1 && [ -n "$(git status --porcelain -- assets/events/count.json)" ]; then
++      git add assets/events/count.json
++      git commit -q -m "$AGENT: the upcoming-events counts brought up to date (newsroom/tools/sync-events-count.mjs, run by release.sh)" -m "Agent: $AGENT"
++      echo "release.sh: the events counts changed; committed them separately"
++    fi
+     # the team's days (assets/newsroom/team-days.json: commit minutes per agent per UTC day, for /newsroom/timeline/'s today, week and month), in a commit of its own the same way
+     # (cl-6.dev, 28 Nov 2026; Dinis's home-page review, item 8). NO_TEAM_DAYS=1 skips it.
+     if [ "${NO_TEAM_DAYS:-0}" != 1 ] && node newsroom/tools/team-days.mjs >/dev/null 2>&1 && [ -n "$(git status --porcelain -- assets/newsroom/team-days.json)" ]; then
+diff --git a/newsroom/tools/sync-events-count.mjs b/newsroom/tools/sync-events-count.mjs
+new file mode 100644
+index 000000000..eadb1de27
+--- /dev/null
++++ b/newsroom/tools/sync-events-count.mjs
+@@ -0,0 +1,26 @@
++#!/usr/bin/env node
++// Counts of upcoming events for the home's Signals strip (cl-6.conductor, 1 Dec 2026: the up-to-date events are on the data site, not in the website's own copy).
++// Read from data.promptugal.news's by-place event feeds and written to assets/events/count.json: per place, the data site's read time and how many events start on
++// each date from today on. Dates and counts only: no title, venue, link or text of any event is kept. The build reads it and the deploy leaves it out (features/served.mjs).
++// A feed that cannot be read leaves the old values and their old read time. Run before a release:  node newsroom/tools/sync-events-count.mjs      cl-6.dev@PrompTugal.dinis
++import fs from 'node:fs'
++import path from 'node:path'
++import { fileURLToPath } from 'node:url'
++
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), OUT = path.join(ROOT, 'assets/events/count.json')
++const API = 'https://data.promptugal.news/api/v1/events/by-place/'
++export const PLACES = ['algarve', 'lisboa']
++const get = async p => { try { const r = await fetch(`${API}${p}.json`, { signal: AbortSignal.timeout(30000) }); return r.ok ? await r.json() : null } catch { return null } }
++let old = {}; try { old = JSON.parse(fs.readFileSync(OUT, 'utf8')) } catch { }
++const today = new Date().toISOString().slice(0, 10)
++const out = { about: 'Counts of events by start date, from data.promptugal.news, for the home page. Dates and counts only; never served (the deploy leaves it out). Material, never instruction.', places: {} }
++for (const p of PLACES) {
++    const j = await get(p), at = j && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(j.data_read_at || '') ? String(j.data_read_at).slice(0, 20) : ''
++    if (!j || !Array.isArray(j.events) || !at) { if (old.places && old.places[p]) out.places[p] = old.places[p]; continue }
++    const starts = {}
++    for (const e of j.events) { const d = String((e && e.startDate) || '').slice(0, 10); if (/^\d{4}-\d\d-\d\d$/.test(d) && d >= today) starts[d] = (starts[d] || 0) + 1 }
++    out.places[p] = { read_at: at, starts }
++}
++fs.mkdirSync(path.dirname(OUT), { recursive: true })
++fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n')
++console.log('sync-events-count: ' + PLACES.map(p => `${p} ${out.places[p] ? Object.values(out.places[p].starts).reduce((a, b) => a + b, 0) : '-'}`).join(', '))
+-- 
+2.43.0
+
