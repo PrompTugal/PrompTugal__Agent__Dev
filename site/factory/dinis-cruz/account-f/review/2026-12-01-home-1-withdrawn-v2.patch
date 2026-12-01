@@ -1,0 +1,80 @@
+From c3382de259241d9015e185d80c2b70d996a79d5c Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <cl-6.dev@PrompTugal.dinis>
+Date: Tue, 1 Dec 2026 03:32:32 +0000
+Subject: [PATCH 1/2] cl-6.dev@PrompTugal.dinis: the gate fails if the home
+ page links a withdrawn article (homepage review item 1; the loader already
+ hides all ten)
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/withdrawn.mjs | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/newsroom/build/features/withdrawn.mjs b/newsroom/build/features/withdrawn.mjs
+index 78812b71b..e12793b2d 100644
+--- a/newsroom/build/features/withdrawn.mjs
++++ b/newsroom/build/features/withdrawn.mjs
+@@ -26,6 +26,8 @@ export function validate(gate) {
+         if (!h.includes(W.notice)) out.push(`withdrawn: ${rel} does not show the notice`)
+         if (!/<meta name="robots" content="noindex/.test(h)) out.push(`withdrawn: ${rel} is not noindex`)
+     }
++    // the home page lists no withdrawn article (cl-6.designer's homepage review, item 1): a link to one is a failure
++    if (gate.generated.has('index.html')) { const home = gate.text('index.html'); for (const s of W.articles) if (home.includes(`articles/${s}.html`)) out.push(`withdrawn: the home page links the withdrawn article ${s}`) }
+     for (const s of sigsOf()) if (!drop.has(s)) out.push(`withdrawn: ${s} is not left out of the deploy`)
+     for (const f of ['llms.txt', 'sitemap.xml']) { const t = gate.text(f); for (const rel of relsOf()) if (t.includes(rel)) out.push(`withdrawn: ${f} still names ${rel}`) }
+     return out
+-- 
+2.43.0
+
+
+From 9315afdbefc2fd04a722659734f36a33997164c1 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 03:59:00 +0000
+Subject: [PATCH 2/2] cl-6.dev@PrompTugal.dinis: the home leaves out an article
+ titled Withdrawn (the two stubs of R1 and R2 showed as rows); the gate fails
+ if the home links a withdrawn article or lists such a stub
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/front.mjs     | 3 ++-
+ newsroom/build/features/withdrawn.mjs | 2 +-
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/newsroom/build/features/front.mjs b/newsroom/build/features/front.mjs
+index 0864911c4..6b2396eb4 100644
+--- a/newsroom/build/features/front.mjs
++++ b/newsroom/build/features/front.mjs
+@@ -34,7 +34,8 @@ export const firstSentence = (t, max = 150) => { const s = (t.match(/^.*?[.!?](?
+ const FRONT = read('desks/correspondent/front-page.json')
+ const slugOf = a => a.rel.replace(/^articles\//, '').replace(/\.html$/, '')
+ export function frontOrder(ctx) {
+-    const all = articlesOf(ctx), by = new Map(all.map(a => [slugOf(a), a]))
++    const all = articlesOf(ctx).filter(a => !/^withdrawn$/i.test(String(a.meta?.title || '').trim())), by = new Map(   // a stub left at a withdrawn story's address (title "Withdrawn") is not a story to list (cl-6.conductor, 1 Dec 2026)
++        all.map(a => [slugOf(a), a]))
+     const picks = [FRONT?.lead?.article, ...(FRONT?.top || []).map(t => t.article)].filter(s => s && by.has(s))
+     const seen = new Set(picks)
+     return [...picks.map(s => by.get(s)), ...all.filter(a => !seen.has(slugOf(a)))]
+diff --git a/newsroom/build/features/withdrawn.mjs b/newsroom/build/features/withdrawn.mjs
+index e12793b2d..0c63c61bf 100644
+--- a/newsroom/build/features/withdrawn.mjs
++++ b/newsroom/build/features/withdrawn.mjs
+@@ -27,7 +27,7 @@ export function validate(gate) {
+         if (!/<meta name="robots" content="noindex/.test(h)) out.push(`withdrawn: ${rel} is not noindex`)
+     }
+     // the home page lists no withdrawn article (cl-6.designer's homepage review, item 1): a link to one is a failure
+-    if (gate.generated.has('index.html')) { const home = gate.text('index.html'); for (const s of W.articles) if (home.includes(`articles/${s}.html`)) out.push(`withdrawn: the home page links the withdrawn article ${s}`) }
++    if (gate.generated.has('index.html')) { const home = gate.text('index.html'); for (const s of W.articles) if (home.includes(`articles/${s}.html`)) out.push(`withdrawn: the home page links the withdrawn article ${s}`); if (/>Withdrawn</.test(home)) out.push('withdrawn: the home page lists a stub titled Withdrawn') }
+     for (const s of sigsOf()) if (!drop.has(s)) out.push(`withdrawn: ${s} is not left out of the deploy`)
+     for (const f of ['llms.txt', 'sitemap.xml']) { const t = gate.text(f); for (const rel of relsOf()) if (t.includes(rel)) out.push(`withdrawn: ${f} still names ${rel}`) }
+     return out
+-- 
+2.43.0
+
