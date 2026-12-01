@@ -1,0 +1,114 @@
+From fcfb0cf9cc6ad1ca68e085c271c75cbbb70e4ab7 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 09:40:37 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: release.sh counts the served pages
+ that still cite a Web Summit attendee or session page, advisory (cl-6.rights
+ D16 and D17, cl-6.conductor's ask)
+
+newsroom/tools/count-ws-citations.mjs reads the built pages and prints one line: how many served pages cite websummit.com/attendees/ or /sessions/ (as a link or as a source line), by area. A page that is not served (marked noindex, as the withdrawn pages are) is not counted. It never fails; release.sh runs it once after the gate with the phone measure (NO_MEASURE=1 skips both). Today: 63 of 2,101 served pages (companies 53, organisations 10). A test feeds the count.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ .../build/tests/test_count_ws_citations.mjs   | 18 ++++++++
+ newsroom/tools/count-ws-citations.mjs         | 46 +++++++++++++++++++
+ newsroom/tools/release.sh                     |  2 +
+ 3 files changed, 66 insertions(+)
+ create mode 100644 newsroom/build/tests/test_count_ws_citations.mjs
+ create mode 100644 newsroom/tools/count-ws-citations.mjs
+
+diff --git a/newsroom/build/tests/test_count_ws_citations.mjs b/newsroom/build/tests/test_count_ws_citations.mjs
+new file mode 100644
+index 000000000..83fb661c6
+--- /dev/null
++++ b/newsroom/build/tests/test_count_ws_citations.mjs
+@@ -0,0 +1,18 @@
++#!/usr/bin/env node
++/* test_count_ws_citations.mjs: the advisory count counts served pages only, and links to attendee and session pages only.   node newsroom/build/tests/test_count_ws_citations.mjs */
++import { count } from '../../tools/count-ws-citations.mjs'
++let bad = 0
++const t = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`FAIL ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`) } }
++const A = 'see websummit.com/attendees/x', S = 'see www.websummit.com/sessions/y', O = 'see websummit.com/schedule', NI = String.fromCharCode(60) + 'meta name="robots" content="noindex">'
++const pages = [{ file: 'c1', area: 'companies' }, { file: 'c2', area: 'companies' }, { file: 'c3', area: 'companies' }, { file: 'p1', area: 'people' }, { file: 'a1', area: 'articles' }, { file: 'h', area: '(home)' }]
++const html = { c1: A + S, c2: O, c3: A, p1: A, a1: NI + A, h: 'home' }
++const r = count(pages, f => html[f])
++t('served pages', r.served, 5)
++t('citing pages', r.citing, 3)
++t('citations', r.links, 4)
++t('a noindex page citing is not counted but is reported', r.hidden, 1)
++t('by area', r.by, { companies: 2, people: 1 })
++t('a link to another websummit page is not a citation', count([{ file: 'c2', area: 'companies' }], f => html[f]).citing, 0)
++t('a source line that names the address counts, as a link does', count([{ file: 'x', area: 'a' }], () => 'websummit.com/attendees/lis26/abc, read 2026-11-01').citing, 1)
++t('a mention of another websummit.com page does not', count([{ file: 'x', area: 'a' }], () => 'websummit.com/schedule').citing, 0)
++if (bad) process.exit(1); console.log('ok test_count_ws_citations')
+diff --git a/newsroom/tools/count-ws-citations.mjs b/newsroom/tools/count-ws-citations.mjs
+new file mode 100644
+index 000000000..48c434f58
+--- /dev/null
++++ b/newsroom/tools/count-ws-citations.mjs
+@@ -0,0 +1,46 @@
++#!/usr/bin/env node
++// Advisory: how many SERVED pages of the built site still cite a Web Summit attendee or session page (a link or a source line) (cl-6.rights D16 and D17, 30 Nov 2026: Dinis's 11 Nov rule; cl-6.conductor asked for the count as the
++// clean-up's progress measure). A page that is not served does not count: a withdrawn page and any page marked noindex. It prints one line and never fails: exit 0 whatever it finds.
++//   node newsroom/tools/count-ws-citations.mjs [dir]      (dir: the built site, default the repository root)      NO_MEASURE=1 in release.sh skips it
++import fs from 'node:fs'
++import path from 'node:path'
++import { fileURLToPath } from 'node:url'
++
++// a citation is shown as a link or as a source line ("websummit.com/attendees/lis26/..., read 2026-11-01"): either counts
++const LINK = /websummit\.com\/(?:attendees|sessions)\//gi
++const NOINDEX = /<meta[^>]+name="robots"[^>]*noindex/i
++const SKIP = new Set(['node_modules', '.git', 'board', 'api', 'design', 'assets', 'data', 'desks', 'content', 'newsroom', 'tests', 'archive'])
++
++// the served pages under dir: every index.html (and 404) outside the folders that are not pages
++export function pagesUnder(dir) {
++    const out = []
++    const walk = (d, top) => {
++        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
++            if (e.isDirectory()) { if (d === dir && SKIP.has(e.name)) continue; walk(path.join(d, e.name), top || e.name) }
++            else if (e.name === 'index.html') out.push({ file: path.join(d, e.name), area: top || '(home)' })
++        }
++    }
++    walk(dir, '')
++    return out
++}
++
++// the count from the pages' html, kept apart so a test can feed it
++export function count(pages, read = f => fs.readFileSync(f, 'utf8')) {
++    const by = {}; let served = 0, citing = 0, links = 0, hidden = 0
++    for (const p of pages) {
++        const h = read(p.file), n = (h.match(LINK) || []).length
++        if (NOINDEX.test(h)) { if (n) hidden++; continue }
++        served++
++        if (n) { citing++; links += n; by[p.area] = (by[p.area] || 0) + 1 }
++    }
++    return { served, citing, links, hidden, by }
++}
++
++if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
++    const dir = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'))
++    if (!fs.existsSync(path.join(dir, 'index.html'))) { console.log('count-ws-citations: no built site; skipped'); process.exit(0) }
++    try {
++        const r = count(pagesUnder(dir)), areas = Object.entries(r.by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')
++        console.log(`count-ws-citations: ${r.citing} of ${r.served} served pages cite a Web Summit attendee or session page (${r.links} citations${areas ? '; ' + areas : ''}); ${r.hidden} not served (withdrawn or noindex) are not counted`)
++    } catch (e) { console.log(`count-ws-citations: could not count (${String(e.message).split('\n')[0]}); skipped`) }
++}
+diff --git a/newsroom/tools/release.sh b/newsroom/tools/release.sh
+index ee16e1ef7..979b5010b 100755
+--- a/newsroom/tools/release.sh
++++ b/newsroom/tools/release.sh
+@@ -151,6 +151,8 @@ Claude-Session: ${SESSION}}"; then
+     node newsroom/build/validate.js   # the gate builds the site itself, once (check 9)
+     # advisory, never a failure: how long the built home is on a phone (cl-6.designer's budget; cl-6.dev, 28 Nov 2026). Runs only where a browser is present. NO_MEASURE=1 skips it.
+     [ "${NO_MEASURE:-0}" != 1 ] && { timeout 90 node newsroom/tools/measure-home.mjs || true; }
++    # advisory too: the served pages still citing a Web Summit attendee or session page, the progress of cl-6.rights' D16 and D17 clean-up (cl-6.dev, 30 Nov 2026). Never fails.
++    [ "${NO_MEASURE:-0}" != 1 ] && { timeout 60 node newsroom/tools/count-ws-citations.mjs || true; }
+     GATED_OVER=$BASE
+   fi
+   [ "${DRY:-0}" = 1 ] && { echo "DRY: would push $(git rev-list --count "origin/$BRANCH..HEAD") commit(s)"; exit 0; }
+-- 
+2.43.0
+
