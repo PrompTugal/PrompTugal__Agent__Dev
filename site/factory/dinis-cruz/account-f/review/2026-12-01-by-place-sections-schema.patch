@@ -1,0 +1,152 @@
+From be9baba213994226b3dfbc62504e10d38f465a13 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 22:33:27 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: by-place schema: one shape for
+ "sections" (week, local_news, council, transport, weather_sea, business,
+ public_data)
+
+At cl-6.maestro's ask (via cl-6.conductor, 1 Dec 2026): the three place agents had diverged (Lisboa and Faro "sections", Loule "local"). Each section needs a status (filled, partial, gap, linked); each item needs a url and a read_at; "missing" is a list of strings; other item fields stay free. The key is not shown on any page: rendering waits for cl-6.rights. Only data/schemas/by-place.schema.json changes (additive: a $defs block and the "sections" property); files already on the site have no "sections" and still validate.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ data/schemas/by-place.schema.json | 120 ++++++++++++++++++++++++++++++
+ 1 file changed, 120 insertions(+)
+
+diff --git a/data/schemas/by-place.schema.json b/data/schemas/by-place.schema.json
+index d07af17f4..1ba7f896f 100644
+--- a/data/schemas/by-place.schema.json
++++ b/data/schemas/by-place.schema.json
+@@ -526,6 +526,126 @@
+           }
+         }
+       }
++    },
++    "sections": {
++      "type": "object",
++      "description": "The weekly research by section, one shape for every place (cl-6.dev, 1 Dec 2026, at cl-6.maestro's ask). Not shown on any page until cl-6.rights rules on which fields may be.",
++      "properties": {
++        "week": {
++          "$ref": "#/$defs/section"
++        },
++        "local_news": {
++          "$ref": "#/$defs/section"
++        },
++        "council": {
++          "$ref": "#/$defs/section"
++        },
++        "transport": {
++          "$ref": "#/$defs/section"
++        },
++        "weather_sea": {
++          "$ref": "#/$defs/section"
++        },
++        "business": {
++          "$ref": "#/$defs/section"
++        },
++        "public_data": {
++          "$ref": "#/$defs/section"
++        }
++      },
++      "additionalProperties": false
++    }
++  },
++  "$defs": {
++    "read_at": {
++      "type": "string",
++      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}(:[0-9]{2})?Z)?$",
++      "description": "When it was read, UTC: a date or a date and time (2026-12-01 or 2026-12-01T22:26Z)."
++    },
++    "section_item": {
++      "type": "object",
++      "required": [
++        "url",
++        "read_at"
++      ],
++      "properties": {
++        "title": {
++          "type": "string"
++        },
++        "url": {
++          "type": "string",
++          "pattern": "^https?://"
++        },
++        "read_at": {
++          "$ref": "#/$defs/read_at"
++        },
++        "date": {
++          "type": "string"
++        },
++        "source": {
++          "type": "string"
++        },
++        "note": {
++          "type": "string"
++        }
++      },
++      "description": "One sourced line: the page it came from (url) and when it was read (read_at). Other fields are free."
++    },
++    "section": {
++      "type": "object",
++      "required": [
++        "status"
++      ],
++      "properties": {
++        "status": {
++          "type": "string",
++          "enum": [
++            "filled",
++            "partial",
++            "gap",
++            "linked"
++          ],
++          "description": "filled: sourced items this week; partial: some; gap: none read (say why in missing); linked: links only, nothing copied."
++        },
++        "window": {
++          "type": "string"
++        },
++        "read_at": {
++          "$ref": "#/$defs/read_at"
++        },
++        "items": {
++          "type": "array",
++          "items": {
++            "$ref": "#/$defs/section_item"
++          }
++        },
++        "links": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "required": [
++              "name",
++              "url"
++            ],
++            "properties": {
++              "name": {
++                "type": "string"
++              },
++              "url": {
++                "type": "string",
++                "pattern": "^https?://"
++              }
++            }
++          }
++        },
++        "missing": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          },
++          "description": "What could not be read, and why, one line each."
++        }
++      }
+     }
+   }
+ }
+-- 
+2.43.0
+
