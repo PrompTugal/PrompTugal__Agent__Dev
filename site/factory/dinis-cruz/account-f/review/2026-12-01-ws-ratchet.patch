@@ -1,0 +1,680 @@
+From bf3b014cb043ece8900f50196c139077c3b09d59 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 01:02:43 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the gate fails a new or raised Web
+ Summit citation in a served file: a ratchet baseline of today's 473 files
+ that only goes down (cl-6.rights D23, cl-6.conductor's ask)
+
+Rights asked that a served file citing websummit.com/attendees or /sessions fail the build. The live number is not five: scanning the served tree as the deploy builds it (the artifact step's excludes, api/v1/deploy-exclude.txt, and no scripts or pages under desks, data, board or design), 473 files cite one: api 207, companies 104, data 63, desks 54, organisations 20, board 18, articles 6, design 1. So the check is a ratchet, as the quality baseline is: newsroom/build/ws-citations-baseline.json lists each file with its count; features/ws-citations.mjs FAILS a served file that is not on it or that cites more, and prints a WARN with how many are still listed; newsroom/tools/ws-baseline.mjs lowers it as each batch of the clean-up lands and refuses any rise. lib/ws-served.mjs reads the workflow's own excludes so the served set cannot drift from the deploy. The baseline was made from a clean build, which matches CI. Tests: the ratchet, the lowering tool and the scan on a small tree.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/ws-citations.mjs   |  34 ++
+ newsroom/build/lib/ws-served.mjs           |  44 ++
+ newsroom/build/tests/test_ws_citations.mjs |  28 ++
+ newsroom/build/ws-citations-baseline.json  | 479 +++++++++++++++++++++
+ newsroom/tools/ws-baseline.mjs             |  35 ++
+ 5 files changed, 620 insertions(+)
+ create mode 100644 newsroom/build/features/ws-citations.mjs
+ create mode 100644 newsroom/build/lib/ws-served.mjs
+ create mode 100644 newsroom/build/tests/test_ws_citations.mjs
+ create mode 100644 newsroom/build/ws-citations-baseline.json
+ create mode 100644 newsroom/tools/ws-baseline.mjs
+
+diff --git a/newsroom/build/features/ws-citations.mjs b/newsroom/build/features/ws-citations.mjs
+new file mode 100644
+index 000000000..d14df3a2b
+--- /dev/null
++++ b/newsroom/build/features/ws-citations.mjs
+@@ -0,0 +1,34 @@
++// The ratchet on Web Summit citations (cl-6.rights D23, 1 Dec 2026; Dinis's 11 Nov rule): a served file that cites a websummit.com attendee or session page may not be new, and may not cite more
++// than its line in newsroom/build/ws-citations-baseline.json says. The baseline is today's list, and it only goes down (newsroom/tools/ws-baseline.mjs lowers it as each clean-up lands),
++// so a new derive run, a re-read or a hand edit that adds one fails the release. The gate prints how many served files are still on the list.
++import fs from 'node:fs'
++import { R } from '../lib/config.mjs'
++import { servedCitations } from '../lib/ws-served.mjs'
++
++export const order = 98
++const FILE = 'newsroom/build/ws-citations-baseline.json'
++const MAX = 20
++
++export const baselineOf = () => { try { return JSON.parse(fs.readFileSync(R(FILE), 'utf8')).files || {} } catch { return null } }
++
++// problems: a served citing file that is not on the baseline, or one that cites more than it did
++export function problems(cur, base) {
++    const out = []
++    for (const [p, n] of [...cur].sort((a, b) => a[0].localeCompare(b[0]))) {
++        if (!(p in base)) out.push(`${p}: ${n} citation(s), and not on the baseline`)
++        else if (n > base[p]) out.push(`${p}: ${n} citations, the baseline is ${base[p]}`)
++    }
++    return out
++}
++
++export function validate(gate) {
++    const base = baselineOf(); if (!base) return [`${FILE} is missing or not JSON`]
++    const out = problems(servedCitations(gate.ROOT), base)
++    return out.length > MAX ? [...out.slice(0, MAX), `and ${out.length - MAX} more`] : out
++}
++
++export function warn(gate) {
++    const base = baselineOf(); if (!base) return []
++    const cur = servedCitations(gate.ROOT), lower = Object.keys(base).filter(p => (cur.get(p) || 0) < base[p]).length
++    return [`${cur.size} served files cite a Web Summit attendee or session page (baseline ${Object.keys(base).length}${lower ? `; ${lower} can be lowered: node newsroom/tools/ws-baseline.mjs` : ''})`]
++}
+diff --git a/newsroom/build/lib/ws-served.mjs b/newsroom/build/lib/ws-served.mjs
+new file mode 100644
+index 000000000..6fcaf197c
+--- /dev/null
++++ b/newsroom/build/lib/ws-served.mjs
+@@ -0,0 +1,44 @@
++// The files the site SERVES that cite a Web Summit attendee or session page (Dinis's 11 Nov rule; cl-6.rights D16, D17, D23, 30 Nov and 1 Dec 2026).
++// Served means what the deploy ships: everything in the tree except the names the artifact step leaves out (.github/workflows/deploy-pages.yml: the plain --exclude names),
++// the files api/v1/deploy-exclude.txt lists, and the scripts and pages under desks/, data/, board/ and design/ (features/served.mjs: DIRS, EXT). Used by the gate's ratchet
++// (features/ws-citations.mjs) and by newsroom/tools/ws-baseline.mjs, which lowers the baseline.
++import fs from 'node:fs'
++import path from 'node:path'
++import { DIRS, EXT, DROP } from '../features/served.mjs'
++
++const CITE = /websummit\.com\/(?:attendees|sessions)\//gi
++const BINARY = /\.(png|jpg|jpeg|gif|webp|ico|woff2?|zip|pdf|mp4|webm|mov|mp3|m4a|wasm)$/i
++const FALLBACK = ['.git', '.github', '.sg_vault', 'content', 'newsroom/build', 'newsroom/tools', '.generated.txt']
++
++// the artifact step's plain --exclude names (no wildcard), read from the workflow so the two cannot drift; the fallback is the list as it stood on 1 Dec 2026
++export function excludedNames(root) {
++    try {
++        const wf = fs.readFileSync(path.join(root, '.github/workflows/deploy-pages.yml'), 'utf8'), line = wf.split('\n').find(l => /rsync -a/.test(l)) || ''
++        const names = [...line.matchAll(/--exclude '([^'*]+)'/g)].map(m => m[1])
++        return names.length ? names : FALLBACK
++    } catch { return FALLBACK }
++}
++
++// rsync matches a pattern with no slash against any path component, and one with a slash against the end of the path
++const excluded = (rel, names) => names.some(n => n.includes('/') ? (rel + '/').includes('/' + n.replace(/^\//, '') + '/') || rel === n : rel.split('/').includes(n))
++
++// Map: served path (leading slash) -> number of citations in it
++export function servedCitations(root) {
++    const names = excludedNames(root)
++    let drop = new Set(); try { drop = new Set(fs.readFileSync(path.join(root, DROP), 'utf8').split('\n').filter(Boolean)) } catch { }
++    const out = new Map()
++    const walk = rel => {
++        for (const e of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
++            const r = rel ? `${rel}/${e.name}` : e.name
++            if (excluded(r, names) || e.isSymbolicLink()) continue
++            if (e.isDirectory()) { walk(r); continue }
++            const p = '/' + r
++            if (drop.has(p) || BINARY.test(r)) continue
++            if (DIRS.includes(r.split('/')[0]) && EXT.includes(r.split('.').pop().toLowerCase())) continue
++            const n = (fs.readFileSync(path.join(root, r), 'utf8').match(CITE) || []).length
++            if (n) out.set(p, n)
++        }
++    }
++    walk('')
++    return out
++}
+diff --git a/newsroom/build/tests/test_ws_citations.mjs b/newsroom/build/tests/test_ws_citations.mjs
+new file mode 100644
+index 000000000..3e468a97e
+--- /dev/null
++++ b/newsroom/build/tests/test_ws_citations.mjs
+@@ -0,0 +1,28 @@
++#!/usr/bin/env node
++/* test_ws_citations.mjs: the ratchet fails a new or raised citation and the lowering tool never raises a baseline.   node newsroom/build/tests/test_ws_citations.mjs */
++import fs from 'node:fs'
++import os from 'node:os'
++import path from 'node:path'
++import { problems } from '../features/ws-citations.mjs'
++import { lowered } from '../../tools/ws-baseline.mjs'
++import { servedCitations, excludedNames } from '../lib/ws-served.mjs'
++let bad = 0
++const t = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`FAIL ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`) } }
++const base = { '/a.html': 2, '/b.json': 1 }
++t('the same list passes', problems(new Map([['/a.html', 2], ['/b.json', 1]]), base), [])
++t('fewer passes', problems(new Map([['/a.html', 1]]), base), [])
++t('a new file fails', problems(new Map([['/c.md', 1]]), base).length, 1)
++t('a raised count fails', problems(new Map([['/a.html', 3]]), base).length, 1)
++t('lowering drops a file at zero and lowers another', lowered(new Map([['/a.html', 1]]), base), { files: { '/a.html': 1 }, refused: [] })
++t('lowering refuses a rise', lowered(new Map([['/a.html', 3]]), base).refused.length, 1)
++t('lowering refuses a new file', lowered(new Map([['/c.md', 1]]), base).refused.length, 1)
++// the scan, on a small tree built the way the deploy sees it
++const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wsc-')), w = (p, s) => { fs.mkdirSync(path.dirname(path.join(root, p)), { recursive: true }); fs.writeFileSync(path.join(root, p), s) }
++const C = 'see websummit.com/attendees/lis26/x'
++w('index.html', C); w('companies/x/index.md', C + C); w('content/page.md', C); w('newsroom/build/x.mjs', C); w('newsroom/other/y.json', C); w('data/p/q.json', C); w('data/p/gone.json', C)
++w('data/p/s.js', C); w('board/n.md', 'websummit.com/schedule'); w('api/v1/deploy-exclude.txt', '/data/p/gone.json\n'); w('logo.png', C)
++const r = servedCitations(root)
++t('what the deploy serves is scanned', [...r].map(([p, n]) => `${p} ${n}`).sort(), ['/companies/x/index.md 2', '/data/p/q.json 1', '/index.html 1', '/newsroom/other/y.json 1'])
++t('the workflow names are read, with a fallback', excludedNames(root).includes('content'), true)
++fs.rmSync(root, { recursive: true, force: true })
++if (bad) process.exit(1); console.log('ok test_ws_citations')
+diff --git a/newsroom/build/ws-citations-baseline.json b/newsroom/build/ws-citations-baseline.json
+new file mode 100644
+index 000000000..137edbc4a
+--- /dev/null
++++ b/newsroom/build/ws-citations-baseline.json
+@@ -0,0 +1,479 @@
++{
++ "about": "The ratchet of newsroom/build/features/ws-citations.mjs: each served file that cites a websummit.com attendee or session page, with how many times. The gate fails a file that is not here or that cites more. It only goes down: newsroom/tools/ws-baseline.mjs lowers it as the clean-up of cl-6.rights D16, D17 and D23 lands.",
++ "measured_at": "2026-12-01T01:04Z",
++ "files": {
++  "/api/v1/articles/gravitee-agent-security-survey.json": 1,
++  "/api/v1/articles/manus-2-0-agents-own-email-phone-wallet.json": 1,
++  "/api/v1/articles/what-lovable-deleted.json": 1,
++  "/api/v1/companies/aicep.json": 4,
++  "/api/v1/companies/airia.json": 6,
++  "/api/v1/companies/aisle.json": 6,
++  "/api/v1/companies/atlassian.json": 1,
++  "/api/v1/companies/austriacard.json": 6,
++  "/api/v1/companies/c4ail.json": 6,
++  "/api/v1/companies/cloudflare.json": 4,
++  "/api/v1/companies/cognizant.json": 6,
++  "/api/v1/companies/conscium.json": 6,
++  "/api/v1/companies/crowdstrike.json": 4,
++  "/api/v1/companies/crystal-intelligence.json": 6,
++  "/api/v1/companies/data-protection-commission.json": 6,
++  "/api/v1/companies/defined-ai.json": 6,
++  "/api/v1/companies/deque.json": 6,
++  "/api/v1/companies/descope.json": 3,
++  "/api/v1/companies/directus.json": 6,
++  "/api/v1/companies/easydmarc.json": 6,
++  "/api/v1/companies/emergence-ai.json": 6,
++  "/api/v1/companies/exa.json": 6,
++  "/api/v1/companies/exein.json": 6,
++  "/api/v1/companies/factorial.json": 6,
++  "/api/v1/companies/jetbrains.json": 6,
++  "/api/v1/companies/launchdarkly.json": 6,
++  "/api/v1/companies/lawvu.json": 6,
++  "/api/v1/companies/ledger.json": 6,
++  "/api/v1/companies/legora.json": 6,
++  "/api/v1/companies/linux-foundation-aaif.json": 6,
++  "/api/v1/companies/make.json": 6,
++  "/api/v1/companies/manus-ai.json": 4,
++  "/api/v1/companies/meo.json": 6,
++  "/api/v1/companies/ncsc-uk.json": 6,
++  "/api/v1/companies/neo.json": 4,
++  "/api/v1/companies/neo4j.json": 6,
++  "/api/v1/companies/nordvpn.json": 6,
++  "/api/v1/companies/open-vsx.json": 7,
++  "/api/v1/companies/polyai.json": 6,
++  "/api/v1/companies/prisma.json": 6,
++  "/api/v1/companies/proofpoint.json": 6,
++  "/api/v1/companies/proton.json": 6,
++  "/api/v1/companies/qualcomm.json": 5,
++  "/api/v1/companies/replit.json": 1,
++  "/api/v1/companies/roost.json": 6,
++  "/api/v1/companies/rws.json": 6,
++  "/api/v1/companies/sageox.json": 6,
++  "/api/v1/companies/scrut-automation.json": 6,
++  "/api/v1/companies/sumsub.json": 6,
++  "/api/v1/companies/testmu-ai.json": 6,
++  "/api/v1/companies/the-hacking-games.json": 6,
++  "/api/v1/companies/topsec-cloud-solutions.json": 6,
++  "/api/v1/companies/trent-ai.json": 6,
++  "/api/v1/companies/trustscale.json": 6,
++  "/api/v1/companies/you-com.json": 4,
++  "/api/v1/data/places/portugal.json": 4,
++  "/api/v1/data/tables/edges.json": 96,
++  "/api/v1/data/tables/nodes.json": 52,
++  "/api/v1/graph/companies/0xbow.json": 17,
++  "/api/v1/graph/companies/1password.json": 31,
++  "/api/v1/graph/companies/ai-infinity.json": 7,
++  "/api/v1/graph/companies/aicep.json": 7,
++  "/api/v1/graph/companies/airia.json": 17,
++  "/api/v1/graph/companies/aisle.json": 32,
++  "/api/v1/graph/companies/akamai.json": 35,
++  "/api/v1/graph/companies/altegio.json": 22,
++  "/api/v1/graph/companies/andreessen-horowitz.json": 3,
++  "/api/v1/graph/companies/arima.json": 14,
++  "/api/v1/graph/companies/atlassian.json": 6,
++  "/api/v1/graph/companies/austriacard.json": 32,
++  "/api/v1/graph/companies/c4ail.json": 15,
++  "/api/v1/graph/companies/cerebras.json": 8,
++  "/api/v1/graph/companies/cisco-outshift.json": 27,
++  "/api/v1/graph/companies/cloudflare.json": 35,
++  "/api/v1/graph/companies/cnext.json": 22,
++  "/api/v1/graph/companies/cognizant.json": 8,
++  "/api/v1/graph/companies/conscium.json": 25,
++  "/api/v1/graph/companies/contents.json": 14,
++  "/api/v1/graph/companies/crowdstrike.json": 35,
++  "/api/v1/graph/companies/crystal-intelligence.json": 15,
++  "/api/v1/graph/companies/data-protection-commission.json": 15,
++  "/api/v1/graph/companies/datadog.json": 22,
++  "/api/v1/graph/companies/defined-ai.json": 8,
++  "/api/v1/graph/companies/delinea.json": 35,
++  "/api/v1/graph/companies/delta-labs.json": 22,
++  "/api/v1/graph/companies/deque.json": 22,
++  "/api/v1/graph/companies/descope.json": 35,
++  "/api/v1/graph/companies/directus.json": 22,
++  "/api/v1/graph/companies/easydmarc.json": 32,
++  "/api/v1/graph/companies/elastic.json": 22,
++  "/api/v1/graph/companies/emergence-ai.json": 27,
++  "/api/v1/graph/companies/european-commission.json": 7,
++  "/api/v1/graph/companies/exa.json": 27,
++  "/api/v1/graph/companies/exein.json": 32,
++  "/api/v1/graph/companies/factorial.json": 8,
++  "/api/v1/graph/companies/fido.json": 7,
++  "/api/v1/graph/companies/firefox-enterprise-mozilla.json": 31,
++  "/api/v1/graph/companies/fretefy.json": 7,
++  "/api/v1/graph/companies/gcore.json": 31,
++  "/api/v1/graph/companies/genspark.json": 27,
++  "/api/v1/graph/companies/getvocal-ai.json": 22,
++  "/api/v1/graph/companies/google-cloud.json": 8,
++  "/api/v1/graph/companies/hablla.json": 7,
++  "/api/v1/graph/companies/hexamind.json": 22,
++  "/api/v1/graph/companies/ibm.json": 8,
++  "/api/v1/graph/companies/jetbrains.json": 17,
++  "/api/v1/graph/companies/just-travel.json": 7,
++  "/api/v1/graph/companies/keewano.json": 22,
++  "/api/v1/graph/companies/kiggu.json": 31,
++  "/api/v1/graph/companies/kpmg-portugal.json": 14,
++  "/api/v1/graph/companies/launchdarkly.json": 22,
++  "/api/v1/graph/companies/lawvu.json": 15,
++  "/api/v1/graph/companies/ledger.json": 33,
++  "/api/v1/graph/companies/legalfly.json": 14,
++  "/api/v1/graph/companies/legora.json": 23,
++  "/api/v1/graph/companies/linux-foundation-aaif.json": 27,
++  "/api/v1/graph/companies/make.json": 23,
++  "/api/v1/graph/companies/manageengine.json": 31,
++  "/api/v1/graph/companies/manus-ai.json": 23,
++  "/api/v1/graph/companies/mastra.json": 22,
++  "/api/v1/graph/companies/melious-ai.json": 6,
++  "/api/v1/graph/companies/meo.json": 7,
++  "/api/v1/graph/companies/mobbeel.json": 31,
++  "/api/v1/graph/companies/mobile-brain.json": 7,
++  "/api/v1/graph/companies/naporta.json": 7,
++  "/api/v1/graph/companies/ncsc-uk.json": 8,
++  "/api/v1/graph/companies/neo.json": 3,
++  "/api/v1/graph/companies/neo4j.json": 22,
++  "/api/v1/graph/companies/nordvpn.json": 32,
++  "/api/v1/graph/companies/ola-doutor.json": 7,
++  "/api/v1/graph/companies/open-vsx.json": 17,
++  "/api/v1/graph/companies/orb.json": 22,
++  "/api/v1/graph/companies/pitchbook.json": 3,
++  "/api/v1/graph/companies/polyai.json": 25,
++  "/api/v1/graph/companies/prelude.json": 16,
++  "/api/v1/graph/companies/primitive.json": 27,
++  "/api/v1/graph/companies/prisma.json": 22,
++  "/api/v1/graph/companies/prohound.json": 7,
++  "/api/v1/graph/companies/proofpoint.json": 35,
++  "/api/v1/graph/companies/proton.json": 33,
++  "/api/v1/graph/companies/qase.json": 22,
++  "/api/v1/graph/companies/qualcomm.json": 8,
++  "/api/v1/graph/companies/rapidoc.json": 7,
++  "/api/v1/graph/companies/raras-health.json": 7,
++  "/api/v1/graph/companies/replit.json": 22,
++  "/api/v1/graph/companies/risiq.json": 14,
++  "/api/v1/graph/companies/roost.json": 35,
++  "/api/v1/graph/companies/runpod.json": 22,
++  "/api/v1/graph/companies/rws.json": 25,
++  "/api/v1/graph/companies/sageox.json": 27,
++  "/api/v1/graph/companies/scrut-automation.json": 17,
++  "/api/v1/graph/companies/sensay.json": 22,
++  "/api/v1/graph/companies/shakers.json": 8,
++  "/api/v1/graph/companies/spacecomputer.json": 31,
++  "/api/v1/graph/companies/sphere.json": 17,
++  "/api/v1/graph/companies/startup-portugal.json": 7,
++  "/api/v1/graph/companies/strawberry.json": 23,
++  "/api/v1/graph/companies/sumsub.json": 34,
++  "/api/v1/graph/companies/temporal.json": 22,
++  "/api/v1/graph/companies/testmu-ai.json": 22,
++  "/api/v1/graph/companies/the-hacking-games.json": 34,
++  "/api/v1/graph/companies/topsec-cloud-solutions.json": 32,
++  "/api/v1/graph/companies/trent-ai.json": 34,
++  "/api/v1/graph/companies/trustscale.json": 17,
++  "/api/v1/graph/companies/twilio.json": 22,
++  "/api/v1/graph/companies/you-com.json": 27,
++  "/api/v1/graph/explorer.json": 91,
++  "/api/v1/graph/industry.json": 146,
++  "/api/v1/graph/whole.json": 148,
++  "/api/v1/i18n/articles/segments.json": 3,
++  "/api/v1/newsroom/desks.json": 10,
++  "/api/v1/newsroom/live-details.json": 1,
++  "/api/v1/openapi.json": 2,
++  "/api/v1/organisations/altair-capital.json": 1,
++  "/api/v1/organisations/banco-portugues-de-fomento.json": 1,
++  "/api/v1/organisations/discord.json": 1,
++  "/api/v1/organisations/eco.json": 1,
++  "/api/v1/organisations/european-parliament.json": 2,
++  "/api/v1/organisations/government-of-portugal.json": 4,
++  "/api/v1/organisations/lovable.json": 2,
++  "/api/v1/organisations/tiktok.json": 1,
++  "/api/v1/organisations/tvi.json": 2,
++  "/api/v1/organisations/unicorn-factory-lisboa.json": 2,
++  "/api/v1/places/armenia.json": 1,
++  "/api/v1/places/austria.json": 1,
++  "/api/v1/places/canada.json": 1,
++  "/api/v1/places/china.json": 1,
++  "/api/v1/places/czechia.json": 3,
++  "/api/v1/places/france.json": 2,
++  "/api/v1/places/ireland.json": 2,
++  "/api/v1/places/italy.json": 1,
++  "/api/v1/places/lithuania.json": 1,
++  "/api/v1/places/netherlands.json": 1,
++  "/api/v1/places/new-zealand.json": 1,
++  "/api/v1/places/portugal.json": 1,
++  "/api/v1/places/singapore.json": 1,
++  "/api/v1/places/spain.json": 1,
++  "/api/v1/places/sweden.json": 1,
++  "/api/v1/places/united-kingdom.json": 7,
++  "/api/v1/places/united-states.json": 22,
++  "/api/v1/topics/ai-agents.json": 11,
++  "/api/v1/topics/devtools.json": 8,
++  "/api/v1/topics/grc.json": 7,
++  "/api/v1/topics/investor.json": 1,
++  "/api/v1/topics/other.json": 3,
++  "/api/v1/topics/platform.json": 3,
++  "/api/v1/topics/security.json": 15,
++  "/articles/gravitee-agent-security-survey.html": 1,
++  "/articles/gravitee-agent-security-survey.md": 1,
++  "/articles/manus-2-0-agents-own-email-phone-wallet.html": 1,
++  "/articles/manus-2-0-agents-own-email-phone-wallet.md": 1,
++  "/articles/what-lovable-deleted.html": 1,
++  "/articles/what-lovable-deleted.md": 1,
++  "/board/tasks/brazil-1.md": 2,
++  "/board/tasks/brazil-10.md": 2,
++  "/board/team/dev.verify/records-companies/aicep/verified.json": 1,
++  "/board/team/dev.verify/records-companies/airia/verified.json": 2,
++  "/board/team/dev.verify/records-companies/aisle/verified.json": 2,
++  "/board/team/dev.verify/records-companies/atlassian/verified.json": 1,
++  "/board/team/dev.verify/records-companies/austriacard/verified.json": 2,
++  "/board/team/dev.verify/records-companies/c4ail/verified.json": 2,
++  "/board/team/dev.verify/records-companies/cloudflare/verified.json": 1,
++  "/board/team/dev.verify/records-companies/cognizant/verified.json": 2,
++  "/board/team/dev.verify/records-companies/conscium/verified.json": 2,
++  "/board/team/dev.verify/records-companies/crowdstrike/verified.json": 1,
++  "/board/team/dev.verify/records-companies/crystal-intelligence/verified.json": 2,
++  "/board/team/dev.verify/records/brazil-on-the-stages/verified.json": 2,
++  "/board/team/dev.verify/records/following-robotics-at-web-summit/verified.json": 3,
++  "/board/team/dev.verify/records/rio-ten-startups-to-lisbon/verified.json": 2,
++  "/board/team/dev.verify/records/road-2-web-summit-2026/verified.json": 1,
++  "/board/team/dev.verify/records/tuesday-10-november-three-ways-in/verified.json": 1,
++  "/companies/aicep/index.html": 2,
++  "/companies/aicep/index.md": 2,
++  "/companies/airia/index.html": 2,
++  "/companies/airia/index.md": 2,
++  "/companies/aisle/index.html": 2,
++  "/companies/aisle/index.md": 2,
++  "/companies/atlassian/index.html": 1,
++  "/companies/atlassian/index.md": 1,
++  "/companies/austriacard/index.html": 2,
++  "/companies/austriacard/index.md": 2,
++  "/companies/c4ail/index.html": 2,
++  "/companies/c4ail/index.md": 2,
++  "/companies/cloudflare/index.html": 1,
++  "/companies/cloudflare/index.md": 1,
++  "/companies/cognizant/index.html": 2,
++  "/companies/cognizant/index.md": 2,
++  "/companies/conscium/index.html": 2,
++  "/companies/conscium/index.md": 2,
++  "/companies/crowdstrike/index.html": 1,
++  "/companies/crowdstrike/index.md": 1,
++  "/companies/crystal-intelligence/index.html": 2,
++  "/companies/crystal-intelligence/index.md": 2,
++  "/companies/data-protection-commission/index.html": 2,
++  "/companies/data-protection-commission/index.md": 2,
++  "/companies/defined-ai/index.html": 2,
++  "/companies/defined-ai/index.md": 2,
++  "/companies/deque/index.html": 2,
++  "/companies/deque/index.md": 2,
++  "/companies/descope/index.html": 1,
++  "/companies/descope/index.md": 1,
++  "/companies/directus/index.html": 2,
++  "/companies/directus/index.md": 2,
++  "/companies/easydmarc/index.html": 2,
++  "/companies/easydmarc/index.md": 2,
++  "/companies/emergence-ai/index.html": 2,
++  "/companies/emergence-ai/index.md": 2,
++  "/companies/exa/index.html": 2,
++  "/companies/exa/index.md": 2,
++  "/companies/exein/index.html": 2,
++  "/companies/exein/index.md": 2,
++  "/companies/factorial/index.html": 2,
++  "/companies/factorial/index.md": 2,
++  "/companies/jetbrains/index.html": 2,
++  "/companies/jetbrains/index.md": 2,
++  "/companies/launchdarkly/index.html": 2,
++  "/companies/launchdarkly/index.md": 2,
++  "/companies/lawvu/index.html": 2,
++  "/companies/lawvu/index.md": 2,
++  "/companies/ledger/index.html": 2,
++  "/companies/ledger/index.md": 2,
++  "/companies/legora/index.html": 2,
++  "/companies/legora/index.md": 2,
++  "/companies/linux-foundation-aaif/index.html": 2,
++  "/companies/linux-foundation-aaif/index.md": 2,
++  "/companies/make/index.html": 2,
++  "/companies/make/index.md": 2,
++  "/companies/manus-ai/index.html": 1,
++  "/companies/manus-ai/index.md": 1,
++  "/companies/meo/index.html": 2,
++  "/companies/meo/index.md": 2,
++  "/companies/ncsc-uk/index.html": 2,
++  "/companies/ncsc-uk/index.md": 2,
++  "/companies/neo/index.html": 1,
++  "/companies/neo/index.md": 1,
++  "/companies/neo4j/index.html": 2,
++  "/companies/neo4j/index.md": 2,
++  "/companies/nordvpn/index.html": 2,
++  "/companies/nordvpn/index.md": 2,
++  "/companies/open-vsx/index.html": 3,
++  "/companies/open-vsx/index.md": 3,
++  "/companies/polyai/index.html": 2,
++  "/companies/polyai/index.md": 2,
++  "/companies/prisma/index.html": 2,
++  "/companies/prisma/index.md": 2,
++  "/companies/proofpoint/index.html": 2,
++  "/companies/proofpoint/index.md": 2,
++  "/companies/proton/index.html": 2,
++  "/companies/proton/index.md": 2,
++  "/companies/qualcomm/index.html": 1,
++  "/companies/qualcomm/index.md": 1,
++  "/companies/replit/index.html": 1,
++  "/companies/replit/index.md": 1,
++  "/companies/roost/index.html": 2,
++  "/companies/roost/index.md": 2,
++  "/companies/rws/index.html": 2,
++  "/companies/rws/index.md": 2,
++  "/companies/sageox/index.html": 2,
++  "/companies/sageox/index.md": 2,
++  "/companies/scrut-automation/index.html": 2,
++  "/companies/scrut-automation/index.md": 2,
++  "/companies/sumsub/index.html": 2,
++  "/companies/sumsub/index.md": 2,
++  "/companies/testmu-ai/index.html": 2,
++  "/companies/testmu-ai/index.md": 2,
++  "/companies/the-hacking-games/index.html": 2,
++  "/companies/the-hacking-games/index.md": 2,
++  "/companies/topsec-cloud-solutions/index.html": 2,
++  "/companies/topsec-cloud-solutions/index.md": 2,
++  "/companies/trent-ai/index.html": 2,
++  "/companies/trent-ai/index.md": 2,
++  "/companies/trustscale/index.html": 3,
++  "/companies/trustscale/index.md": 3,
++  "/companies/you-com/index.html": 1,
++  "/companies/you-com/index.md": 1,
++  "/data/companies/aicep/recheck.json": 2,
++  "/data/companies/airia/recheck.json": 1,
++  "/data/companies/aisle/recheck.json": 1,
++  "/data/companies/austriacard/recheck.json": 1,
++  "/data/companies/c4ail/recheck.json": 1,
++  "/data/companies/cloudflare/recheck.json": 1,
++  "/data/companies/cognizant/recheck.json": 1,
++  "/data/companies/conscium/recheck.json": 1,
++  "/data/companies/crowdstrike/recheck.json": 1,
++  "/data/companies/crystal-intelligence/recheck.json": 1,
++  "/data/companies/data-protection-commission/recheck.json": 1,
++  "/data/companies/defined-ai/recheck.json": 1,
++  "/data/companies/deque/recheck.json": 1,
++  "/data/companies/descope/recheck.json": 1,
++  "/data/companies/directus/recheck.json": 1,
++  "/data/companies/easydmarc/recheck.json": 1,
++  "/data/companies/emergence-ai/recheck.json": 1,
++  "/data/companies/exa/recheck.json": 1,
++  "/data/companies/exein/recheck.json": 1,
++  "/data/companies/factorial/recheck.json": 1,
++  "/data/companies/jetbrains/recheck.json": 1,
++  "/data/companies/launchdarkly/recheck.json": 1,
++  "/data/companies/lawvu/recheck.json": 1,
++  "/data/companies/ledger/recheck.json": 1,
++  "/data/companies/legora/recheck.json": 1,
++  "/data/companies/linux-foundation-aaif/recheck.json": 1,
++  "/data/companies/make/recheck.json": 1,
++  "/data/companies/manus-ai/recheck.json": 1,
++  "/data/companies/meo/recheck.json": 1,
++  "/data/companies/ncsc-uk/recheck.json": 1,
++  "/data/companies/neo/recheck.json": 1,
++  "/data/companies/neo4j/recheck.json": 1,
++  "/data/companies/nordvpn/recheck.json": 1,
++  "/data/companies/open-vsx/recheck.json": 1,
++  "/data/companies/polyai/recheck.json": 1,
++  "/data/companies/prisma/recheck.json": 1,
++  "/data/companies/proofpoint/recheck.json": 1,
++  "/data/companies/proton/recheck.json": 1,
++  "/data/companies/qualcomm/recheck.json": 1,
++  "/data/companies/roost/recheck.json": 1,
++  "/data/companies/rws/recheck.json": 1,
++  "/data/companies/sageox/recheck.json": 1,
++  "/data/companies/scrut-automation/recheck.json": 1,
++  "/data/companies/sumsub/recheck.json": 1,
++  "/data/companies/testmu-ai/recheck.json": 1,
++  "/data/companies/the-hacking-games/recheck.json": 1,
++  "/data/companies/topsec-cloud-solutions/recheck.json": 1,
++  "/data/companies/trent-ai/recheck.json": 1,
++  "/data/companies/trustscale/recheck.json": 1,
++  "/data/companies/you-com/recheck.json": 1,
++  "/data/curation/organisations.json": 1,
++  "/data/matching.json": 51,
++  "/data/organisations/altair-capital/organisation.json": 1,
++  "/data/organisations/banco-portugues-de-fomento/organisation.json": 1,
++  "/data/organisations/discord/organisation.json": 1,
++  "/data/organisations/eco/organisation.json": 1,
++  "/data/organisations/european-parliament/organisation.json": 2,
++  "/data/organisations/government-of-portugal/organisation.json": 4,
++  "/data/organisations/lovable/organisation.json": 2,
++  "/data/organisations/tiktok/organisation.json": 1,
++  "/data/organisations/tvi/organisation.json": 2,
++  "/data/organisations/unicorn-factory-lisboa/organisation.json": 2,
++  "/data/organisations/web-summit/network.json": 1,
++  "/design/infographics/articles.json": 5,
++  "/desks/checker-vicky/findings/correspondent-ai-beat.md": 1,
++  "/desks/checker-vicky/findings/plan-your-week-by-field.md": 1,
++  "/desks/correspondent/beats/ai/evidence.json": 4,
++  "/desks/correspondent/beats/ai/universe.md": 36,
++  "/desks/correspondent/beats/brazil/evidence.json": 3,
++  "/desks/correspondent/ideas/ai1-the-agent-sessions-by-day.md": 6,
++  "/desks/correspondent/ideas/ai5-who-lets-the-agent-in.md": 6,
++  "/desks/correspondent/ideas/br4-brazil-on-the-stages.md": 3,
++  "/desks/curator/README.md": 13,
++  "/desks/journalist-promptugal/drafts/BR4-brazil-on-the-stages.md": 1,
++  "/desks/journalist-vicky/companies/ws-only-claims.json": 156,
++  "/desks/journalist-vicky/drafts/S15-following-robotics-at-web-summit.md": 3,
++  "/desks/journalist-vicky/drafts/S18-tuesday-10-november-three-ways-in.md": 1,
++  "/desks/journalist-vicky/drafts/S28-five-ai-builders-to-know.md": 1,
++  "/desks/journalist-vicky/drafts/S35-press-conferences-day-by-day.md": 9,
++  "/desks/journalist-vicky/drafts/S36-portugal-on-the-programme.md": 5,
++  "/desks/journalist-vicky/drafts/S40-gravitee-agent-security-survey.md": 1,
++  "/desks/journalist-vicky/drafts/S42-what-lovable-deleted.md": 1,
++  "/desks/journalist-vicky/drafts/S48-manus-2-0-agents-own-email-phone-wallet.md": 1,
++  "/desks/journalist-vicky/drafts/S54-breakout-startups-thursday-centre-stage.md": 1,
++  "/desks/journalist-vicky/leads/2026-11-11-connections.md": 4,
++  "/desks/outreach/companies/airia/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/aisle/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/cisco-outshift/comms/2026-11-06-promptugal-page/thread.json": 2,
++  "/desks/outreach/companies/conscium/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/crowdstrike/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/delinea/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/descope/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/emergence-ai/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/european-commission/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/exa/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/exein/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/feedzai/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/jetbrains/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/launchdarkly/comms/2026-11-06-promptugal-page/thread.json": 3,
++  "/desks/outreach/companies/lawvu/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/ledger/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/linux-foundation-aaif/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/ncsc-uk/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/open-vsx/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/persona/comms/2026-11-06-promptugal-page/thread.json": 2,
++  "/desks/outreach/companies/primitive/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/proton/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/replit/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/roost/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/rws/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/scrut-automation/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/startup-portugal/comms/2026-11-06-promptugal-page/thread.json": 1,
++  "/desks/outreach/companies/trent-ai/comms/2026-11-06-promptugal-page/thread.json": 2,
++  "/desks/researcher/centres-of-gravity-evidence-round-1.md": 2,
++  "/desks/reviewer-vicky/reviews/promptugal-dinis/road-2-web-summit-2026.md": 1,
++  "/desks/reviewer-vicky/reviews/S35.md": 2,
++  "/desks/synthetic/run-1/runs/attendee.json": 1,
++  "/desks/synthetic/run-1/runs/journalist.json": 1,
++  "/organisations/altair-capital/index.html": 2,
++  "/organisations/altair-capital/index.md": 2,
++  "/organisations/banco-portugues-de-fomento/index.html": 2,
++  "/organisations/banco-portugues-de-fomento/index.md": 2,
++  "/organisations/discord/index.html": 2,
++  "/organisations/discord/index.md": 2,
++  "/organisations/eco/index.html": 2,
++  "/organisations/eco/index.md": 2,
++  "/organisations/european-parliament/index.html": 4,
++  "/organisations/european-parliament/index.md": 4,
++  "/organisations/government-of-portugal/index.html": 8,
++  "/organisations/government-of-portugal/index.md": 8,
++  "/organisations/lovable/index.html": 4,
++  "/organisations/lovable/index.md": 4,
++  "/organisations/tiktok/index.html": 2,
++  "/organisations/tiktok/index.md": 2,
++  "/organisations/tvi/index.html": 4,
++  "/organisations/tvi/index.md": 4,
++  "/organisations/unicorn-factory-lisboa/index.html": 4,
++  "/organisations/unicorn-factory-lisboa/index.md": 4
++ }
++}
+diff --git a/newsroom/tools/ws-baseline.mjs b/newsroom/tools/ws-baseline.mjs
+new file mode 100644
+index 000000000..45a5dc0e1
+--- /dev/null
++++ b/newsroom/tools/ws-baseline.mjs
+@@ -0,0 +1,35 @@
++#!/usr/bin/env node
++// Lowers newsroom/build/ws-citations-baseline.json to what the served files cite now (cl-6.rights D23). It only goes down: a file that cites more than its line, or one that is not on it, stops
++// the tool (fix the cause, never raise the baseline). A file that now cites less has its line lowered; one that no longer cites comes off.
++//   node newsroom/tools/ws-baseline.mjs [--init]     --init writes the first baseline from today's served files (only when there is none)
++import fs from 'node:fs'
++import path from 'node:path'
++import { fileURLToPath } from 'node:url'
++import { servedCitations } from '../build/lib/ws-served.mjs'
++
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), FILE = path.join(ROOT, 'newsroom/build/ws-citations-baseline.json')
++const ABOUT = 'The ratchet of newsroom/build/features/ws-citations.mjs: each served file that cites a websummit.com attendee or session page, with how many times. The gate fails a file that is not here or that cites more. It only goes down: newsroom/tools/ws-baseline.mjs lowers it as the clean-up of cl-6.rights D16, D17 and D23 lands.'
++
++// the new baseline from the current counts and the old one; refused when anything rose or is new
++export function lowered(cur, old) {
++    const files = {}, refused = []
++    for (const [p, n] of [...cur].sort((a, b) => a[0].localeCompare(b[0]))) {
++        if (!(p in old)) refused.push(`${p}: not on the baseline`)
++        else if (n > old[p]) refused.push(`${p}: ${n} citations, the baseline is ${old[p]}`)
++        else files[p] = n
++    }
++    return { files, refused }
++}
++
++if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
++    const cur = servedCitations(ROOT)
++    if (process.argv.includes('--init')) {
++        if (fs.existsSync(FILE)) { console.error('ws-baseline: there is a baseline already; it only goes down (run without --init)'); process.exit(2) }
++        fs.writeFileSync(FILE, JSON.stringify({ about: ABOUT, measured_at: new Date().toISOString().slice(0, 16) + 'Z', files: Object.fromEntries([...cur].sort((a, b) => a[0].localeCompare(b[0]))) }, null, 1) + '\n')
++        console.log(`ws-baseline: ${cur.size} served files written`); process.exit(0)
++    }
++    const old = JSON.parse(fs.readFileSync(FILE, 'utf8')), r = lowered(cur, old.files)
++    if (r.refused.length) { console.error('ws-baseline: stopped, the baseline never goes up:\n' + r.refused.slice(0, 20).join('\n')); process.exit(1) }
++    fs.writeFileSync(FILE, JSON.stringify({ about: ABOUT, measured_at: new Date().toISOString().slice(0, 16) + 'Z', files: r.files }, null, 1) + '\n')
++    console.log(`ws-baseline: ${Object.keys(old.files).length} -> ${Object.keys(r.files).length} files`)
++}
+-- 
+2.43.0
+
