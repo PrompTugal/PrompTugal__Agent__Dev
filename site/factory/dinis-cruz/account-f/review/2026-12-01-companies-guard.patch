@@ -1,0 +1,156 @@
+From 031eedc79b915ecc488e46efe7aabe4671db8d65 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 00:55:10 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the companies tool never writes
+ what rests only on websummit.com, and --recheck makes no request to it
+ (cl-6.rights D16 and D17; the conductor's and cl-6.security's ask)
+
+withoutWs() in lib/companies-map.mjs: a source whose host is websummit.com or a subdomain, the fact, edge and alias that cite it, and a company field whose every source it is are left out (the field is omitted, never blanked; name, id, type and website stay). companies.mjs runs every company through it, so a re-run cannot restore the s1 and s2 that the newsroom took off; --recheck no longer fetches a company's summit page (only its own website, as before), and a summit_page carried in the input is kept only if it is not a websummit.com address. The run reports how many sources and fields it left out. Tests: a mixed company, an only-websummit one, an untouched one, a look-alike host and a subdomain. The matching derive.mjs change is the ontologist's.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/lib/companies-map.mjs          | 16 +++++++
+ newsroom/build/tests/test_companies_guard.mjs | 45 +++++++++++++++++++
+ newsroom/tools/companies.mjs                  | 15 ++++---
+ 3 files changed, 69 insertions(+), 7 deletions(-)
+ create mode 100644 newsroom/build/tests/test_companies_guard.mjs
+
+diff --git a/newsroom/build/lib/companies-map.mjs b/newsroom/build/lib/companies-map.mjs
+index b70c1cc88..b4b802e7e 100644
+--- a/newsroom/build/lib/companies-map.mjs
++++ b/newsroom/build/lib/companies-map.mjs
+@@ -2,6 +2,7 @@
+ // this newsroom's folder per company. Pure functions, shared by newsroom/tools/companies.mjs (which writes the folders)
+ // and newsroom/tools/derive.mjs (which reads the people and the organisation names out of the sources).
+ import { ident } from './ids.mjs'
++import { isWs } from './wsonly.mjs'
+ 
+ // the public fields of a company in the team's map; everything else (why_it_matters, decision, priority, owner,
+ // status, assets) is the team's own notes, not facts about the company, and is never read
+@@ -100,3 +101,18 @@ export function companyFolder(c, read, by) {
+     ]
+     return { company, sources, facts, edges }
+ }
++
++// What rests only on websummit.com is never written (Dinis's 11 Nov rule; cl-6.rights D16 and D17, 30 Nov 2026): a source whose host is websummit.com or one of its subdomains, the fact and the edge that
++// cite it, the alias that cites it, and a company field whose every source it is (the field is left out, never blanked or guessed; its name, id, type and website stay). A source of another host stays.
++// Returns the folder without them, and what was left out, so a re-run of the tool cannot restore what the newsroom took off.
++const KEEP_ALWAYS = new Set(['id', 'type', 'name', 'website'])
++export function withoutWs(f) {
++    const drop = new Set(f.sources.filter(s => isWs(s.url)).map(s => s.id))
++    if (!drop.size) return { ...f, dropped: [], omitted: [] }
++    const ok = id => !drop.has(id)
++    const fsrc = Object.fromEntries(Object.entries(f.company.field_sources || {}).map(([k, v]) => [k, (Array.isArray(v) ? v : [v]).filter(ok)]))
++    const omitted = Object.keys(fsrc).filter(k => !fsrc[k].length && !KEEP_ALWAYS.has(k))
++    const company = { ...f.company, field_sources: Object.fromEntries(Object.entries(fsrc).filter(([k]) => !omitted.includes(k))), aliases: (f.company.aliases || []).filter(a => !a.source || ok(a.source)) }
++    for (const k of omitted) delete company[k]
++    return { company, sources: f.sources.filter(x => ok(x.id)), facts: f.facts.filter(x => ok(x.source)), edges: f.edges.filter(e => !e.source || ok(e.source)), dropped: [...drop], omitted }
++}
+diff --git a/newsroom/build/tests/test_companies_guard.mjs b/newsroom/build/tests/test_companies_guard.mjs
+new file mode 100644
+index 000000000..06a847688
+--- /dev/null
++++ b/newsroom/build/tests/test_companies_guard.mjs
+@@ -0,0 +1,45 @@
++#!/usr/bin/env node
++/* test_companies_guard.mjs: a re-run of the companies tool never restores what rests only on websummit.com.   node newsroom/build/tests/test_companies_guard.mjs */
++import { companyFolder, withoutWs } from '../lib/companies-map.mjs'
++let bad = 0
++const t = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`FAIL ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`) } }
++const read = { repository: 'r', path: 'p', read_on: '2026-11-01', by: 'curator' }
++const mk = sources => ({ id: 'acme', name: 'Acme', website: 'https://acme.example', what: 'Makes things', category: 'security', country: 'Portugal', attending: 'yes', attending_as: 'Exhibitor', sources })
++// the shapes of the team's map: a session page on websummit.com, an attendee page, the company's own site, a news site
++const SES = { url: 'https://websummit.com/sessions/lis26/abc/x', read_on: '2026-11-01', supports: 'Acme names Acme as the speaker\'s organisation' }
++const ATT = { url: 'https://websummit.com/attendees/lis26/uuid/y', read_on: '2026-11-01', supports: 'LIS26 attendee page: Jo Doe, CTO, Acme; based in Portugal' }
++const OWN = { url: 'https://acme.example/about', read_on: '2026-11-06', supports: 'Acme makes fraud tools; filed under security' }
++const NEWS = { url: 'https://news.example/acme', read_on: '2026-11-07', supports: 'Press coverage of Acme' }
++
++{
++    const f = withoutWs(companyFolder(mk([SES, ATT, OWN, NEWS]), read, 'tool'))
++    t('both websummit.com sources are dropped', f.dropped.sort(), ['s1', 's2'])
++    t('the other sources stay', f.sources.map(s => s.id), ['s3', 's4'])
++    t('no fact cites a dropped source', f.facts.every(x => !['s1', 's2'].includes(x.source)), true)
++    t('no edge cites a dropped source', f.edges.every(e => !e.source || !['s1', 's2'].includes(e.source)), true)
++    t('no alias cites a dropped source', f.company.aliases.every(a => !a.source || !['s1', 's2'].includes(a.source)), true)
++    t('no field source names a dropped source', Object.values(f.company.field_sources).flat().some(id => ['s1', 's2'].includes(id)), false)
++    t('name, id, type and website stay', ['id', 'type', 'name', 'website'].every(k => k in f.company), true)
++}
++{
++    const f = withoutWs(companyFolder(mk([SES, ATT, OWN]), read, 'tool'))
++    const cs = f.company.field_sources
++    t('a field kept by another source keeps it', Object.entries(cs).filter(([, v]) => v.includes('s3')).length > 0, true)
++}
++{   // a company whose every source is websummit.com: every sourced field is left out, the identity stays
++    const f = withoutWs(companyFolder(mk([SES, ATT]), read, 'tool'))
++    t('every source dropped', f.sources, [])
++    t('the sourced fields are left out, not blanked', ['country', 'attending', 'attending_as', 'what', 'category'].some(k => k in f.company), false)
++    t('and the identity stays', [f.company.id, f.company.name], ['acme', 'Acme'])
++    t('and they are reported', f.omitted.length > 0, true)
++}
++{   // nothing from websummit.com: untouched
++    const base = companyFolder(mk([OWN, NEWS]), read, 'tool'), f = withoutWs(base)
++    t('no websummit.com source: the folder is unchanged', [f.sources.length, f.facts.length, f.edges.length, f.dropped.length, f.omitted.length], [base.sources.length, base.facts.length, base.edges.length, 0, 0])
++}
++{   // a look-alike host is not websummit.com; a subdomain is
++    const A = { url: 'https://notwebsummit.com/x', read_on: '2026-11-01', supports: 'a look-alike' }, B = { url: 'https://app.websummit.com/y', read_on: '2026-11-01', supports: 'the app' }
++    const f = withoutWs(companyFolder(mk([A, B, OWN]), read, 'tool'))
++    t('the look-alike stays, the subdomain goes', [f.sources.map(s => s.id), f.dropped], [['s1', 's3'], ['s2']])
++}
++if (bad) process.exit(1); console.log('ok test_companies_guard')
+diff --git a/newsroom/tools/companies.mjs b/newsroom/tools/companies.mjs
+index 7cd1555d6..1ec3c0350 100644
+--- a/newsroom/tools/companies.mjs
++++ b/newsroom/tools/companies.mjs
+@@ -24,7 +24,8 @@
+ import fs from 'node:fs'
+ import path from 'node:path'
+ import { fileURLToPath } from 'node:url'
+-import { companyFolder, PUBLIC } from '../build/lib/companies-map.mjs'
++import { companyFolder, withoutWs, PUBLIC } from '../build/lib/companies-map.mjs'
++import { isWs } from '../build/lib/wsonly.mjs'
+ 
+ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+ const BY = 'newsroom/tools/companies.mjs'
+@@ -47,13 +48,14 @@ async function status(url) {
+ }
+ const sleep = ms => new Promise(r => setTimeout(r, ms))
+ 
+-let n = 0
++let n = 0, dropped = 0, omitted = []
+ for (const raw of input.companies) {
+     if (only && !only.has(raw.id)) continue
+     const c = Object.fromEntries(PUBLIC.map(k => [k, raw[k]]))
+     const dir = `data/companies/${c.id}`
+-    const f = companyFolder(c, read, BY)
++    const f = withoutWs(companyFolder(c, read, BY))   // nothing that rests only on websummit.com is written
+     const was = { company: old(`${dir}/company.json`), sources: old(`${dir}/sources.json`), facts: old(`${dir}/facts.json`), edges: old(`${dir}/edges.json`), recheck: old(`${dir}/recheck.json`) }
++    dropped += f.dropped.length; for (const k of f.omitted) omitted.push(`${c.id}.${k}`)
+     const handAliases = (was.company?.aliases || []).filter(a => a.hand)
+     out(`${dir}/company.json`, { $schema: '../../schemas/company.schema.json', ...f.company, aliases: [...f.company.aliases, ...handAliases] })
+     out(`${dir}/sources.json`, { $schema: '../../schemas/company-sources.schema.json', company: c.id, sources: [...f.sources, ...(was.sources?.sources || []).filter(s => !/^s\d+$/.test(s.id))] })
+@@ -62,15 +64,14 @@ for (const raw of input.companies) {
+     const log = was.recheck?.log || []
+     let entry = null
+     if (process.argv.includes('--recheck')) {
+-        const ws = f.sources.find(s => /websummit\.com\/(appearances|attendees|sessions)\/lis26\//.test(s.url))
+         entry = { checked_at: new Date().toISOString().slice(0, 16) + 'Z', by: AGENT }
+-        if (ws) { entry.summit_page = { url: ws.url, status: await status(ws.url) }; await sleep(1500) }
++        // no request to websummit.com: a machine read of its pages is against the rule (cl-6.rights); the company's own website is the only re-check
+         if (c.website) { entry.website = { url: c.website, status: await status(c.website) }; await sleep(1500) }
+     } else if (raw.recheck && !log.some(e => e.checked_at === raw.recheck.checked_at)) {
+-        entry = { checked_at: raw.recheck.checked_at, by: AGENT, ...(raw.recheck.summit_page ? { summit_page: raw.recheck.summit_page } : {}), ...(raw.recheck.website?.url ? { website: raw.recheck.website } : {}) }
++        entry = { checked_at: raw.recheck.checked_at, by: AGENT, ...(raw.recheck.summit_page && !isWs(raw.recheck.summit_page.url) ? { summit_page: raw.recheck.summit_page } : {}), ...(raw.recheck.website?.url ? { website: raw.recheck.website } : {}) }
+     }
+     out(`${dir}/recheck.json`, { $schema: '../../schemas/company-recheck.schema.json', company: c.id, log: entry ? [...log, entry] : log })
+     n++
+ }
+ const gone = fs.existsSync(path.join(ROOT, 'data/companies')) ? fs.readdirSync(path.join(ROOT, 'data/companies')).filter(d => !input.companies.some(c => c.id === d)) : []
+-console.log(`${n} companies written to data/companies/` + (gone.length ? `; not in the map, left as they are: ${gone.join(', ')}` : ''))
++console.log(`${n} companies written to data/companies/` + (dropped ? `; ${dropped} websummit.com source(s) left out, and ${omitted.length} field(s) that rested only on them${omitted.length ? ' (' + omitted.slice(0, 8).join(', ') + (omitted.length > 8 ? ', ...' : '') + ')' : ''}` : '') + (gone.length ? `; not in the map, left as they are: ${gone.join(', ')}` : ''))
+-- 
+2.43.0
+
