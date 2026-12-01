@@ -1,0 +1,76 @@
+From 04722f01e42cc393dbc5dd95d08c9f0d92050b1a Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 04:36:32 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home's Signals strip (homepage
+ review item 3): a Weather chip that carries no IPMA value, only its read
+ time, greyed over 24 h and gone over 48 h; an events chip only when events
+ are coming up
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          |  1 +
+ assets/front-e/front-e.tmpl         |  5 ++++-
+ newsroom/build/features/front-e.mjs | 11 +++++++++++
+ 3 files changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index cec780f8f..0e7c3620d 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -287,3 +287,4 @@
+ }
+ 
+ .fe-fresh { margin: 6px 0 10px; font: 13px/1.4 var(--mono, monospace); color: var(--ink-2, var(--ink)); } .fe-fresh b { font-weight: 700; } .fe-fresh .fe-ago { opacity: .8; }
++.fe-sig { list-style: none; margin: 0 0 12px; padding: 0; display: flex; gap: 8px; overflow-x: auto; white-space: nowrap; } .fe-chip a { display: inline-block; border: 1px solid var(--hair); border-radius: 999px; padding: 6px 12px; font: 600 13px var(--sans); color: var(--ink); background: var(--panel); text-decoration: none; } .fe-chip small { font-weight: 400; color: var(--ink-3, #555); } .fe-chip.is-old a { opacity: .6; }
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index b28794d37..5dee897b4 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -7,7 +7,7 @@
+ <div class="fe-w"><div class="fe-dl"><time datetime="{{today}}">{{date}}</time><span class="fe-where">Portugal · town by town · Independent</span></div>
+ <header class="fe-mast"><a href="index.html" aria-label="{{name}}, the home page">{{wordmark}}</a></header>
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
+-<div class="fe-w fe-fw">{{fresh}}</div>
++<div class="fe-w fe-fw">{{fresh}}{{signals}}</div>
+ {{lead}}
+ <div class="fe-w">{{nowline}}{{explainer}}</div>
+ <section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<section class="fe-reading" data-reading data-title="Your reading" data-note="Made in this browser from the pages you read. It is not sent anywhere." data-empty="Your map fills as you read." data-count="{p} pages, {t} topics, {l} places" data-open="Open the full graph" data-clear="Clear my reading" aria-label="Your reading"></section><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · {{places_shown}} of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
+@@ -58,6 +58,9 @@
+ <!-- item:mnext --><g class="next"><title>{{title}}: coming next</title><circle cx="{{x}}" cy="{{y}}" r="3.2"/><text x="{{lx}}" y="{{ly}}">{{title}}</text></g>
+ <!-- item:fresh --><p class="fe-fresh"><b>Front page updated</b> {{upd}}{{notes}}</p>
+ <!-- item:freshnote --> · {{text}} {{date}}
++<!-- item:signals --><ul class="fe-sig" aria-label="Signals">{{chips}}</ul>
++<!-- item:sigweather --><li class="fe-chip{{old}}"><a href="weather/index.html">Weather and warnings <small>read {{when}}</small></a></li>
++<!-- item:sigevents --><li class="fe-chip"><a href="events/index.html">{{n}} events coming up <small>{{m}} on {{day}}</small></a></li>
+ <!-- item:now --><p class="fe-now"><b>Now in the Algarve</b> {{bits}} <small>{{read}}<a href="algarve/index.html">by town</a></small></p>
+ <!-- item:nowread -->read {{at}} · 
+ <!-- item:nowlink --><a href="{{href}}" target="_blank" rel="noopener">{{text}}</a>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 71ed36cee..d46fc7686 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -245,6 +245,17 @@ function fillE(page, ctx) {
+         '#nav': many('nav', ctx.NAV.nav.map(n => ({ href: n.href, label: esc(n.label), cur: n.id === 'now' ? ' aria-current="page"' : '' }))),
+         lead: lead(ctx, theLead),
+         // the freshness line (cl-6.designer's homepage review, item 2): when the page was set, and by dates, never "today", which goes stale in a built page
++        // the Signals strip (homepage review item 3): chips that carry no IPMA value, only that the weather page exists and when it was read (IPMA's values stay on the free /weather/ page, cl-6.rights R1), and the calendar's own count
++        signals: (() => {
++            const chips = []
++            try {
++                const at = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'assets/weather/snapshot.json'), 'utf8')).warnings?.read_at, ms = Date.parse(at), age = Date.parse(ctx.NOW || new Date().toISOString()) - ms
++                if (ms && age < 48 * 36e5) chips.push(put(item('sigweather'), { old: age > 24 * 36e5 ? ' is-old' : '', when: `${new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} ${at.slice(11, 16)} UTC` }))
++            } catch { }
++            const up = ctx.store.events.filter(e => String(e.date || '').slice(0, 10) >= ctx.TODAY && !cancelledDays()[String(e.date).slice(0, 10)]), m = up.filter(e => String(e.date).slice(0, 10) === ctx.TODAY).length   // upcoming only; none means no chip
++            if (up.length) chips.push(put(item('sigevents'), { n: String(up.length), m: String(m), day: nice(ctx, ctx.TODAY).replace(/<[^>]+>/g, '') }))
++            return chips.length ? many('signals', [{ chips: chips.join('') }]) : ''
++        })(),
+         fresh: (() => {
+             const U = FP && /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(FP.updated || '') ? FP.updated : '', dd = a => dayOf(dateOf(ctx, a) || a.meta.date)
+             const newest = fo.map(dd).filter(Boolean).sort().pop(), ld = theLead ? dd(theLead) : ''
+-- 
+2.43.0
+
