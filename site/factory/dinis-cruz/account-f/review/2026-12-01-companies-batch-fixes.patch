@@ -1,0 +1,98 @@
+From c76903de61854b7d550014bed8dcc2b691b5283c Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 02:14:12 +0000
+Subject: [PATCH 1/2] cl-6.dev@PrompTugal.dinis: an entity page whose small
+ graph has nothing to draw says so, and the graph check accepts it
+ (cl-6.ontologist's batch)
+
+The check asks every entity page whose entity has an edge for its small graph. The graph draws an entity's people, sessions, fields and places; a company left with only edges to its own facts and the articles about it (74 pages once the Web Summit sources come off, in the ontologist's companies batch) has nothing to draw, miniGraph returns null, and the check failed on all of them. decorate() now appends a marker comment to such a page, and the check accepts a page with a graph or with the marker; a page that lost its graph by a fault has neither and is still flagged.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/graph.mjs | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/newsroom/build/features/graph.mjs b/newsroom/build/features/graph.mjs
+index f41a881e0..0d3004bef 100644
+--- a/newsroom/build/features/graph.mjs
++++ b/newsroom/build/features/graph.mjs
+@@ -166,6 +166,9 @@ export function pages(ctx) {
+ // ------------------------------------------------------------------ the small graphs on entity pages
+ const refOfRel = rel => { const m = rel.match(/^(companies|events|people|organisations|topics)\/([^/]+)\/index\.html$/); return m ? `${{ companies: 'company', events: 'event', people: 'person', organisations: 'organisation', topics: 'topic' }[m[1]]}:${m[2]}` : null }
+ 
++// what a page carries when its entity has edges but nothing the small graph can draw
++export const NO_MINIGRAPH = '<!-- minigraph: none, too few neighbours to draw -->'
++
+ export function decorate(page, ctx) {
+     if (!MINI_TYPES.includes(page.type) || page.minigraph) return
+     const ref = refOfRel(page.rel)
+@@ -174,7 +177,12 @@ export function decorate(page, ctx) {
+     const pages = new Set(ctx.pages.length ? ctx.pages.map(p => p.rel) : [])
+     const verbs = new Map(ctx.store.ontology.verbs.map(v => [v.verb, v]))
+     const mg = miniGraph(ctx.graph(), ref, { verbs, href: id => { const p = pageOf(id); return p && (!pages.size || pages.has(p)) ? up + p : null } })
+-    if (!mg) return
++    if (!mg) {   // too few neighbours to draw (a company left with only its own facts and the articles about it): the page says so, and the gate accepts that (cl-6.ontologist, 1 Dec); a page that lost its graph by a fault carries neither
++        page.minigraph = true
++        const prevNone = page.postHtml
++        page.postHtml = html => (prevNone ? prevNone(html) : html) + '\n' + NO_MINIGRAPH
++        return
++    }
+     page.minigraph = true
+     const open = `graph/index.html?focus=${encodeURIComponent(ref)}`
+     const legend = mg.kinds.map(k => `<span><i class="l-${k}"></i>${KIND_LABEL[k]}</span>`).join('')
+@@ -220,6 +228,7 @@ export function validate(gate) {
+         const ref = refOfRel(f)
+         if (!ref || !deg.get(ref)) continue
+         const t = gate.text(f)
++        if (t.includes(NO_MINIGRAPH)) continue
+         if (!t.includes('class="minigraph"') || !t.includes(`graph/index.html?focus=${encodeURIComponent(ref)}`)) missing.push(f)
+     }
+     if (missing.length) out.push(`${missing.length} entity pages have no small graph (first: ${missing[0]})`)
+-- 
+2.43.0
+
+
+From b807d8e8e4dc8272b2bea7bdca57116bee8a57e0 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 02:23:07 +0000
+Subject: [PATCH 2/2] cl-6.dev@PrompTugal.dinis: a company page prints 'Filed
+ under' and its search text only for a category it has (cl-6.ontologist's
+ batch)
+
+The companies batch makes what, category and country optional (a company that rested only on Web Summit has none). The company page printed its Filed under row from x.category unconditionally, so 102 pages read 'Filed under topic:undefined', and the search text joined c.category the same way. The row is now printed only for a company with a category, and the search text joins only the fields it has. Checked on a build of dev with the batch applied: no company page prints 'undefined' or 'null', all 115 pages build, the gate is OK.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/companies.mjs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/newsroom/build/features/companies.mjs b/newsroom/build/features/companies.mjs
+index a3f38959e..5b0eba803 100644
+--- a/newsroom/build/features/companies.mjs
++++ b/newsroom/build/features/companies.mjs
+@@ -133,7 +133,7 @@ export function pages(ctx) {
+             src: `data/companies/${x.id}/company.json`, rel, type: 'company', date: maxDate(x.sources.map(s => s.read_on), x.recheck.map(r => r.checked_at)),
+             crumbs: [['companies/index.html', 'Companies'], [null, x.name]],
+             title: x.name, summary: [x.country && `Based in ${cell(x.country)}`, x.attending_as && `at Web Summit Lisbon 2026 as ${ATTENDING(x.attending_as, cell)}`].filter(Boolean).join('; ').replace(/^b/, 'B') + (x.country || x.attending_as ? '. ' : '') + 'Public facts only, each with its source.',
+-            md: `{.facts}\n| | |\n|---|---|\n` + [x.what && `| **What they do** | ${cell(x.what)} |\n`, x.country && `| **Based in** | ${ctx.store.has(country) ? refLink(ctx, rel, country, x.country) : cell(x.country)} |\n`, x.attending_as && `| **At Web Summit as** | ${ATTENDING(x.attending_as, cell)} |\n`, x.attending && `| **Confirmed for 2026** | ${cell(x.attending).replace(/^confirmed: /, 'Yes: ').replace(/^unconfirmed: /, 'Not yet: ')} |\n`].filter(Boolean).join('') + `| **Website** | ${x.website ? `[${cell(x.website).replace(/^https?:\/\/(www\.)?|\/$/g, '')}](${x.website})` : 'not in our sources'} |\n| **Filed under** | ${refLink(ctx, rel, `topic:${x.category}`, topicName(ctx, x.category))} |\n\n` +
++            md: `{.facts}\n| | |\n|---|---|\n` + [x.what && `| **What they do** | ${cell(x.what)} |\n`, x.country && `| **Based in** | ${ctx.store.has(country) ? refLink(ctx, rel, country, x.country) : cell(x.country)} |\n`, x.attending_as && `| **At Web Summit as** | ${ATTENDING(x.attending_as, cell)} |\n`, x.attending && `| **Confirmed for 2026** | ${cell(x.attending).replace(/^confirmed: /, 'Yes: ').replace(/^unconfirmed: /, 'Not yet: ')} |\n`].filter(Boolean).join('') + `| **Website** | ${x.website ? `[${cell(x.website).replace(/^https?:\/\/(www\.)?|\/$/g, '')}](${x.website})` : 'not in our sources'} |\n${x.category ? `| **Filed under** | ${refLink(ctx, rel, `topic:${x.category}`, topicName(ctx, x.category))} |\n` : ''}\n` +
+                 (desk && desk.about ? `## About ${cell(x.name)} {#company-about}\n\n${desk.about}\n\n` : '') +
+                 `::: navigator n3\n::: nv\n## At the summit {#summit}\n\n${summitSection(ctx, rel, x, desk)}\n:::\n` +
+                 `::: nv\n## People {#people}\n\nPeople the summit's pages list under ${cell(x.name)}, by name, role and organisation only.\n\n${peopleSection(ctx, rel, x)}\n:::\n` +
+@@ -172,4 +172,4 @@ export const fill = {
+     },
+ }
+ 
+-export const searchDocs = ctx => ctx.store.companies.map(c => ({ id: `company:${c.id}`, url: `companies/${c.id}/index.html`, title: c.name, type: 'company', date: maxDate(c.sources.map(s => s.read_on)), text: `${c.what} ${c.country} ${c.category} ${c.aliases.map(a => a.name).join(' ')}` }))
++export const searchDocs = ctx => ctx.store.companies.map(c => ({ id: `company:${c.id}`, url: `companies/${c.id}/index.html`, title: c.name, type: 'company', date: maxDate(c.sources.map(s => s.read_on)), text: `${[c.what, c.country, c.category].filter(Boolean).join(' ')} ${c.aliases.map(a => a.name).join(' ')}` }))
+-- 
+2.43.0
+
