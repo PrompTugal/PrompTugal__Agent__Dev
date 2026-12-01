@@ -1,0 +1,64 @@
+From c1f51c8206df373e9dd9628c2f4a96fda6185a8d Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 09:23:38 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home after the synthetic
+ readers' retest (N17 to N19): our stories lead the Latest stream; a
+ running-story chip carries no count (it opens the newest piece, a tooltip
+ says of how many); the town card says 'signed story' and 'local AI stories'
+ so the two counts do not contradict
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.tmpl         | 6 +++---
+ newsroom/build/features/front-e.mjs | 6 +++---
+ 2 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index d63858ce1..e45f382c2 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -63,10 +63,10 @@
+ <!-- item:signals --><ul class="fe-sig" aria-label="Signals">{{chips}}</ul>
+ <!-- item:sigweather --><li class="fe-chip{{old}}"><a href="weather/index.html">Weather and warnings <small>read {{when}}</small></a></li>
+ <!-- item:sigevents --><li class="fe-chip"><a href="https://events.promptugal.news/" target="_blank" rel="noopener">{{n}} events coming up <small>{{m}} on {{day}}</small></a></li>
+-<!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="No story of ours for this town yet." data-newest="Newest story" data-open="Open {name}" data-count="{n} local stories, {m} on the AI map" data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
++<!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="No signed story of ours for this town yet." data-newest="Newest story" data-open="Open {name}" data-count="{n} local AI stories, sourced; {m} on the AI map" data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
+ <!-- item:running --><ul class="fe-sig fe-run" aria-label="Running stories">{{chips}}</ul>
+-<!-- item:runcnt --> <small>{{n}}</small>
+-<!-- item:runchip --><li class="fe-chip"><a href="{{href}}">{{name}}{{cnt}}</a></li>
++<!-- item:runttl --> title="Opens the newest of {{n}} pieces"
++<!-- item:runchip --><li class="fe-chip"><a href="{{href}}"{{ttl}}>{{name}}</a></li>
+ <!-- item:latest --><section class="fe-w fe-lt" aria-label="Latest"><h2 class="fe-h">Latest</h2><ol class="fe-lts">{{rows}}</ol></section>
+ <!-- item:lours --><li class="fe-lr"><time class="fe-dt" datetime="{{iso}}">{{when}}</time> <a href="{{href}}">{{title}}</a> <b class="fe-ours">ours</b></li>
+ <!-- item:lout --><li class="fe-lr fe-lo">News from <a href="{{href}}" target="_blank" rel="noopener">{{outlet}}</a> <time class="fe-dt" datetime="{{iso}}">{{when}}</time>{{more}}</li>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 24552aac5..51d9304a0 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -268,7 +268,7 @@ function fillE(page, ctx) {
+             const R = FP && Array.isArray(FP.running) ? FP.running : [], chips = []
+             for (const r of R.slice(0, 5)) {
+                 const arts = (Array.isArray(r && r.articles) ? r.articles : []).map(sl => bySlug.get(sl)).filter(Boolean), nm = String((r && r.name) || '').trim().slice(0, 40)
+-                if (nm && arts.length) chips.push(put(item('runchip'), { href: esc(arts[0].rel), name: esc(nm), cnt: arts.length > 1 ? many('runcnt', [{ n: String(arts.length) }]) : '' }))
++                if (nm && arts.length) chips.push(put(item('runchip'), { href: esc(arts[0].rel), name: esc(nm), ttl: arts.length > 1 ? many('runttl', [{ n: String(arts.length) }]) : '' }))
+             }
+             return chips.length ? many('running', [{ chips: chips.join('') }]) : ''
+         })(),
+@@ -289,8 +289,8 @@ function fillE(page, ctx) {
+                 const when = `${day(g.t)} ${g.iso.slice(11, 16)} UTC`, base = { iso: g.iso, when, href: esc(g.url), outlet: esc(o) }
+                 rows.push({ t: g.t, k: F.outlet_headlines && (F.headline_outlets || []).includes(o) ? 'louth' : 'lout', v: F.outlet_headlines && (F.headline_outlets || []).includes(o) ? { ...base, title: esc(g.title.slice(0, 140)) } : { ...base, more: g.urls.size > 1 ? many('lmore', [{ n: String(g.urls.size) }]) : '' } })
+             }
+-            const byTime = (x, y) => y.t - x.t, mine = rows.filter(r => r.k === 'lours').sort(byTime).slice(0, 3), others = rows.filter(r => r.k !== 'lours').sort(byTime).slice(0, 10 - mine.length)   // our newest three always, so outside news cannot push them out
+-            const out = [...mine, ...others].sort(byTime).map(r => put(item(r.k), r.v)).join('')
++            const byTime = (x, y) => y.t - x.t, mine = rows.filter(r => r.k === 'lours').sort(byTime).slice(0, 3), others = rows.filter(r => r.k !== 'lours').sort(byTime).slice(0, 10 - mine.length)   // our newest three always, and first (cl-6.designer's v4: our own stories lead the stream)
++            const out = [...mine, ...others].map(r => put(item(r.k), r.v)).join('')
+             return out ? many('latest', [{ rows: out }]) : ''
+         })(),
+         // "Events on <today> and <tomorrow>" (homepage review item 6; cl-6.rights' register home-events-row.md, 1 Dec 2026): pointers only (the title as the source has it, the date, the place, the
+-- 
+2.43.0
+
