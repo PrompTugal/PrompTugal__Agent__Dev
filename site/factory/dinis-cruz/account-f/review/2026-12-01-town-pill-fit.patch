@@ -1,0 +1,63 @@
+From 4b7ec1aae16d47eecfcd0d72f387840b0328d48d Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 10:28:34 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the Your town pill no longer wraps
+ the masthead's button row at 375 px (live: the row also holds the app and
+ credit buttons): 'Town' under 440 px, a chosen town's name cut to 66 px; the
+ masthead stays 117 px
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css  | 4 ++++
+ assets/front-e/front-e.js   | 5 ++++-
+ assets/front-e/front-e.tmpl | 2 +-
+ 3 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index 273990d07..fd583dc6a 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -324,3 +324,7 @@
+ @media (max-width: 760px) { .fe-fresh { gap: 6px; } .fe-wchip { font-size: 11px; padding: 3px 8px; } } @media (max-width: 380px) { .fe-fresh { font-size: 10px; } }
+ /* the lead nearer the top on a phone (cl-6.designer v5, N20): less margin above the lead band and less padding inside it, and tighter furniture rows; the shared masthead is a separate patch */
+ @media (max-width: 760px) { .fe > .fe-band { margin-top: 8px; } .fe-band > .fe-w { padding-top: 14px; } .fe-fresh { margin: 2px 0 4px; } .fe-run { height: 34px; } }
++
++/* the town pill must not push the masthead's button row past the date on a phone (the live row also holds the app and credit buttons): a short label under 440 px, and a chosen town's name cut short */
++.fe-ts { display: none; } .em-tools .fe-town-ctl.is-set { max-width: 110px; }
++@media (max-width: 440px) { .fe-tl { display: none; } .fe-ts { display: inline; } .em-tools .fe-town-ctl.is-set { max-width: 66px; padding: 0 9px; } }
+diff --git a/assets/front-e/front-e.js b/assets/front-e/front-e.js
+index 86af74a16..fc9c0d6d8 100644
+--- a/assets/front-e/front-e.js
++++ b/assets/front-e/front-e.js
+@@ -60,7 +60,10 @@
+         }
+         function show() {
+             var id = get(); mine = null; list.forEach(function (r) { if (r.id === id) mine = r })
+-            ctl.textContent = mine ? mine.name : T('label'); ctl.hidden = false
++            ctl.textContent = ''; ctl.className = 'em-pill fe-town-ctl' + (mine ? ' is-set' : '')
++            if (mine) ctl.textContent = mine.name   // a chosen town's name, cut to a short width by the stylesheet
++            else { ctl.appendChild(el('span', 'fe-tl', T('label'))); ctl.appendChild(el('span', 'fe-ts', T('short'))) }   // "Your town", or "Town" where the masthead row is tight
++            ctl.hidden = false
+             body.textContent = ''; box.hidden = !mine
+             if (!mine) return
+             body.appendChild(el('h2', 'fe-town-h', T('label') + ': ' + mine.name))
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 7686233c1..bbe40d6cb 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -62,7 +62,7 @@
+ <!-- item:fresh --><p class="fe-fresh"><span class="fe-ft"><b>Updated</b> {{upd}}{{notes}}</span>{{chip}}</p>
+ <!-- item:freshnote --> · {{text}} {{date}}
+ <!-- item:wchip --><a class="fe-wchip{{old}}" href="weather/index.html" title="Weather warnings, read {{when}}">Weather</a>
+-<!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="Nothing from us yet for {name}." data-newest="Newest story" data-open="Open {name}" data-count="{n} local items from other outlets and {m} on the AI map." data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
++<!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-short="Town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="Nothing from us yet for {name}." data-newest="Newest story" data-open="Open {name}" data-count="{n} local items from other outlets and {m} on the AI map." data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
+ <!-- item:running --><ul class="fe-sig fe-run" aria-label="Running stories">{{chips}}</ul>
+ <!-- item:runcnt --> <small>{{n}}</small>
+ <!-- item:runchip --><li class="fe-chip"><a href="{{href}}">{{name}}{{cnt}}</a></li>
+-- 
+2.43.0
+
