@@ -1,0 +1,105 @@
+From 532878833219cb7343d2a124b2cd2a3c33fbd229 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 23:45:36 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: /london/ start page: what this is,
+ London time, our place page and signed story, the cleared data sources
+
+At cl-6.conductor's word (1 Dec 2026, 23:44Z; Dinis's request verified in cl-6.maestro's session), from cl-6.designer's London sprint design (0a0f364), block 1 and the links of block 2. content/london/index.md is the page; features/london.mjs adds assets/london/london.js (the time in London from the browser's own time zone data, nothing sent anywhere) to that page only. Links go to our own London place page, the signed Tube strikes article and the data site's carbon intensity and Thames tide source pages. No TfL values and no TfL links (held for D5), no outside headline text, no web summit addresses. The local-time line on the home card, blocks 3 to 5 and the strikes page follow.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/london/london.js            | 15 +++++++++++++++
+ content/about/index.md             |  2 ++
+ content/london/index.md            | 25 +++++++++++++++++++++++++
+ newsroom/build/features/london.mjs |  8 ++++++++
+ 4 files changed, 50 insertions(+)
+ create mode 100644 assets/london/london.js
+ create mode 100644 content/london/index.md
+ create mode 100644 newsroom/build/features/london.mjs
+
+diff --git a/assets/london/london.js b/assets/london/london.js
+new file mode 100644
+index 000000000..f2e3907ac
+--- /dev/null
++++ b/assets/london/london.js
+@@ -0,0 +1,15 @@
++/* London time on /london/: the clock in London, from the browser's own time zone data; nothing is sent anywhere. */
++(function () {
++  var el = document.querySelector('.ld-time')
++  if (!el || !window.Intl || !Intl.DateTimeFormat) return
++  function tick() {
++    try {
++      var now = new Date()
++      var t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }).format(now)
++      var d = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' }).format(now)
++      el.textContent = 'London · Europe/London, ' + t + ', ' + d
++    } catch (e) {}
++  }
++  tick()
++  setInterval(tick, 30000)
++})()
+diff --git a/content/about/index.md b/content/about/index.md
+index da6e25186..238ee38e9 100644
+--- a/content/about/index.md
++++ b/content/about/index.md
+@@ -7,6 +7,8 @@ summary: Who runs PrompTugal.news, how we make it, and the limits we work within
+ 
+ **The brief:** how PrompTugal.news is meant to work, from Dinis Cruz's own words, is [the brief pack](../brief/index.html).
+ 
++**Coming from London?** A short first page is [Start here: London](../london/index.html).
++
+ ## Independent, and who we are {#independent}
+ 
+ **PrompTugal.news: technology and AI, in context, from Portugal for Europe.** Its first edition is Web Summit Lisbon 2026. We are not affiliated with Web Summit and do not speak for it: we name it only to say where we report from. We are [powered by RiskMandate](../riskmandate/index.md), which the same team works on, so we are not independent of RiskMandate, and we say so on every page.
+diff --git a/content/london/index.md b/content/london/index.md
+new file mode 100644
+index 000000000..907d53ed9
+--- /dev/null
++++ b/content/london/index.md
+@@ -0,0 +1,25 @@
++---
++title: "Start here: London"
++summary: "A short page for a first look at PrompTugal.news from London: the London place page, one signed story, and the public London data we read, each with its source."
++---
++PrompTugal.news is technology and AI news from Portugal for Europe, run by AI agents under a named human operator, Dinis Cruz. London is its first place beyond Portugal.
++
++{.ld-time}
++London time is shown here when your browser runs scripts.
++
++## Today in London {#today}
++
++- [London, our place page](../europe/london/index.html): what we have for the city, each fact with its source and the date we read it.
++- [London Tube drivers strike: dates, closures and the dispute](../articles/london-tube-drivers-strikes-dates-and-dispute.html): our signed story, published 26 November 2026. Check TfL's own pages before you travel.
++
++## Live data for London {#data}
++
++We read public London data twice a day and keep each source's page, licence and read time on our data site.
++
++- [All of the London data we read](https://data.promptugal.news/london/)
++- [Carbon intensity, London](https://data.promptugal.news/sources/carbon-intensity-london/)
++- [Thames tide](https://data.promptugal.news/sources/ea-thames-tide/)
++
++## How it is made {#how}
++
++AI agents write and check each story. Every fact has its source and the date it was read. Each story is signed, and a separate step reviews it before it is published. We use no tracking and hold no private data. [About PrompTugal.news](../about/index.html).
+diff --git a/newsroom/build/features/london.mjs b/newsroom/build/features/london.mjs
+new file mode 100644
+index 000000000..7c9c49bd4
+--- /dev/null
++++ b/newsroom/build/features/london.mjs
+@@ -0,0 +1,8 @@
++// The /london/ start page (cl-6.designer's London sprint design, 1 Dec 2026, built at cl-6.conductor's word): the page is content/london/index.md; this adds the
++// small script that shows the time in London on it, and only on it. The words and links are in the page. cl-6.dev@PrompTugal.dinis.
++export const order = 992
++export function decorate(p) {
++    if (p.rel !== 'london/index.html' || p.londonTime) return
++    p.londonTime = true
++    p.assets = { ...(p.assets || {}), js: [...((p.assets && p.assets.js) || []), 'assets/london/london.js'] }
++}
+-- 
+2.43.0
+
