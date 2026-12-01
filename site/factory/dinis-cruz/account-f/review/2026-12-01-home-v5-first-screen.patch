@@ -1,0 +1,186 @@
+From 1240e0db982204d3e2e75a463df83ba5e2d96975 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 09:50:28 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the home's first phone screen
+ (cl-6.designer v5, N20): the freshness line and a Weather chip share one row,
+ the running chips are one row of whole chips with a fade, 'Your town' is a
+ pill in the masthead's row beside Search with its card after the lead, the
+ lead's topic line is one line; the lead's headline moves from 455 to 310 px
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          | 11 +++++++++
+ assets/front-e/front-e.js           | 35 ++++++++++++++++++++---------
+ assets/front-e/front-e.tmpl         |  9 ++++----
+ newsroom/build/features/front-e.mjs | 22 ++++++------------
+ 4 files changed, 46 insertions(+), 31 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index 304d66674..40a6d7c26 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -311,3 +311,14 @@
+     .fe-ev .fe-lr { white-space: nowrap; flex-wrap: nowrap; } .fe-ev .fe-lr small { display: none; }
+     .fe-brf li:nth-child(n+7) { display: none; }   /* a 30-second briefing: six lines on a phone */
+ }
++
++/* the first phone screen (cl-6.designer's v5, N20): furniture above the lead is one budget. The freshness line and the Weather chip share a row; the running chips are one row of whole chips with a fade
++   when more do not fit; the town control sits beside the date and its card after the lead; the lead's topic line is one line. */
++.fe-fresh { display: flex; align-items: center; gap: 10px; white-space: nowrap; margin: 4px 0 8px; } .fe-ft { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
++.fe-wchip { flex: none; border: 1px solid var(--hair); border-radius: 999px; padding: 4px 11px; font: 600 12px var(--sans); color: var(--ink); background: var(--panel); text-decoration: none; } .fe-wchip.is-old { opacity: .6; }
++.fe-run { flex-wrap: wrap; overflow: hidden; height: 38px; margin-bottom: 6px; } .fe-run.is-more { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); }
++.emast { position: relative; } .fe-town-pop { position: absolute; left: var(--gutter, 16px); right: var(--gutter, 16px); top: 100%; z-index: 30; border: 1px solid var(--hair); border-radius: 12px; background: var(--paper, #fff); padding: 10px 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
++@media (max-width: 760px) { .fe > .fe-town { order: 11; margin: 10px var(--gutter, 16px) 0; } .fe-band .fe-kk { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
++@media (min-width: 761px) { .fe > .fe-town { margin-top: 12px; } }
++.fe-fresh { font: 11px/1.3 var(--sans); gap: 8px; } @media (max-width: 760px) { .fe-fresh .fe-ago { display: none; } .fe-wchip { padding: 3px 9px; } }
++@media (max-width: 760px) { .fe-fresh { gap: 6px; } .fe-wchip { font-size: 11px; padding: 3px 8px; } } @media (max-width: 380px) { .fe-fresh { font-size: 10px; } }
+diff --git a/assets/front-e/front-e.js b/assets/front-e/front-e.js
+index 2bf152985..86af74a16 100644
+--- a/assets/front-e/front-e.js
++++ b/assets/front-e/front-e.js
+@@ -33,39 +33,52 @@
+         try { h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hour: 'numeric', hourCycle: 'h23' }).format(new Date()) } catch (e) { return }
+         if (brf && h >= 0 && h < 12) brf.classList.add('is-morning')
+     }
+-    // "Your town": the list is in the page as JSON; the choice is kept in this browser only (localStorage, nothing sent) and shows our newest story for that town
++    // "Your town": a small control beside the date opens a search pop-up over every place; the choice is kept in this browser only (localStorage, nothing sent) and the card with our newest
++    // story for that town sits after the lead (homepage review v5, N20). The list is in the page as inert JSON.
+     function town() {
+-        var box = document.querySelector('.fe-town'), data = box && box.querySelector('.fe-town-data'), body = box && box.querySelector('.fe-town-body'), list
++        var box = document.querySelector('.fe-town'), tools = document.querySelector('.emast .em-tools'), data = box && box.querySelector('.fe-town-data'), body = box && box.querySelector('.fe-town-body'), list, ctl
++        if (!box || !tools || !data) return
++        ctl = document.createElement('button'); ctl.type = 'button'; ctl.className = 'em-pill fe-town-ctl'; ctl.hidden = true; ctl.setAttribute('aria-haspopup', 'true'); ctl.setAttribute('aria-expanded', 'false'); tools.insertBefore(ctl, tools.firstChild)   // one more pill in the masthead's row, beside Search
+         try { list = JSON.parse(data.textContent) } catch (e) { return }
+         if (!list || !list.length) return
+-        var T = function (k) { return box.getAttribute('data-' + k) || '' }, KEY = 'pt-town', mine
++        var T = function (k) { return box.getAttribute('data-' + k) || '' }, KEY = 'pt-town', mine, pop
+         function get() { try { return localStorage.getItem(KEY) } catch (e) { return null } }
+         function put(v) { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY) } catch (e) { } }
+         function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
+         function fmt(d) { var t = Date.parse(d); return t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '' }
+         function btn(text, fn) { var b = el('button', 'fe-town-b', text); b.type = 'button'; b.addEventListener('click', fn); return b }
++        function close() { if (pop) { pop.hidden = true; ctl.setAttribute('aria-expanded', 'false') } }
+         function chooser() {
+-            body.textContent = ''
++            if (!pop) { pop = el('div', 'fe-town-pop'); pop.hidden = true; (ctl.closest('.emast') || document.body).appendChild(pop) }
++            pop.textContent = ''
+             var q = el('input', 'fe-town-q'); q.type = 'search'; q.placeholder = T('search'); q.setAttribute('aria-label', T('search'))
+             var ul = el('ul', 'fe-town-l')
+             function fill() { ul.textContent = ''; var v = q.value.trim().toLowerCase()
+-                list.filter(function (r) { return !v || r.name.toLowerCase().indexOf(v) >= 0 }).slice(0, 40).forEach(function (r) { var li = el('li'); li.appendChild(btn(r.name, function () { put(r.id); show() })); ul.appendChild(li) }) }
+-            q.addEventListener('input', fill); fill(); body.appendChild(q); body.appendChild(ul); q.focus()
++                list.filter(function (r) { return !v || r.name.toLowerCase().indexOf(v) >= 0 }).slice(0, 40).forEach(function (r) { var li = el('li'); li.appendChild(btn(r.name, function () { put(r.id); close(); show() })); ul.appendChild(li) }) }
++            q.addEventListener('input', fill); fill(); pop.appendChild(q); pop.appendChild(ul)
++            pop.hidden = false; ctl.setAttribute('aria-expanded', 'true'); q.focus()
+         }
+         function show() {
+             var id = get(); mine = null; list.forEach(function (r) { if (r.id === id) mine = r })
+-            body.textContent = ''
+-            if (!mine) { body.appendChild(btn(T('choose'), chooser)); return }
++            ctl.textContent = mine ? mine.name : T('label'); ctl.hidden = false
++            body.textContent = ''; box.hidden = !mine
++            if (!mine) return
+             body.appendChild(el('h2', 'fe-town-h', T('label') + ': ' + mine.name))
+             var p = el('p', 'fe-town-s')
+-            if (mine.a) { p.appendChild(document.createTextNode(T('newest') + ': ')); var a = el('a', null, mine.a.title); a.href = mine.a.href; p.appendChild(a); p.appendChild(document.createTextNode(' · ' + fmt(mine.a.date))) } else p.textContent = T('none').replace('{name}', mine.name)
++            if (mine.a) { p.appendChild(document.createTextNode(T('newest') + ': ')); var a = el('a', null, mine.a.title); a.href = mine.a.href; p.appendChild(a); p.appendChild(document.createTextNode(' \u00b7 ' + fmt(mine.a.date))) } else p.textContent = T('none').replace('{name}', mine.name)
+             body.appendChild(p)
+             body.appendChild(el('p', 'fe-town-c', T('count').replace('{n}', mine.n).replace('{m}', mine.m)))
+             var row = el('p', 'fe-town-r'), o = el('a', null, T('open').replace('{name}', mine.name)); o.href = mine.path; row.appendChild(o)
+             row.appendChild(btn(T('change'), chooser)); row.appendChild(btn(T('clear'), function () { put(null); show() })); body.appendChild(row)
+             body.appendChild(el('p', 'fe-town-n', T('note')))
+         }
+-        box.hidden = false; show()
++        ctl.addEventListener('click', function () { if (pop && !pop.hidden) close(); else chooser() })
++        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close() })
++        show()
++    }
++    // the running-story chips are one row of whole chips; when more do not fit, a fade at the right edge says so (homepage review v5, N20)
++    function more() {
++        var r = document.querySelector('.fe-run'); if (r && r.scrollHeight > r.clientHeight + 2) r.classList.add('is-more')
+     }
+     // the interviews band (features/interviews.mjs) is in the page's body, which E's design hides: bring it into E,
+     // right after the lead (sherpa@'s R5, 10 November: on a phone no reader saw either interview)
+@@ -74,5 +87,5 @@
+         if (!band || !lead || lead.parentNode.querySelector(':scope > .fe-iv')) return
+         var box = document.createElement('section'); box.className = 'fe-iv fe-w'; box.appendChild(band); lead.parentNode.insertBefore(box, lead.nextSibling)
+     }
+-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ready(); interviews(); fresh(); town(); morning() }); else { ready(); interviews(); fresh(); town(); morning() }
++    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ready(); interviews(); fresh(); town(); morning(); more() }); else { ready(); interviews(); fresh(); town(); morning(); more() }
+ })()
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 8cf3fa7c9..7686233c1 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -7,8 +7,9 @@
+ <div class="fe-w"><div class="fe-dl"><time datetime="{{today}}">{{date}}</time><span class="fe-where">Portugal · town by town · Independent</span></div>
+ <header class="fe-mast"><a href="index.html" aria-label="{{name}}, the home page">{{wordmark}}</a></header>
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
+-<div class="fe-w fe-fw">{{fresh}}{{signals}}{{running}}{{mytown}}</div>
++<div class="fe-w fe-fw">{{fresh}}{{running}}</div>
+ {{lead}}
++{{mytown}}
+ {{latest}}
+ {{events}}
+ <div class="fe-w">{{nowline}}{{explainer}}</div>
+@@ -58,11 +59,9 @@
+ <!-- item:mlbl --><text class="lbl" x="{{x}}" y="{{y}}" text-anchor="{{anchor}}">{{name}}</text>
+ <!-- item:mcnt --><text class="cnt" x="{{x}}" y="{{y}}">{{n}}</text>
+ <!-- item:mnext --><g class="next"><title>{{title}}: coming next</title><circle cx="{{x}}" cy="{{y}}" r="3.2"/><text x="{{lx}}" y="{{ly}}">{{title}}</text></g>
+-<!-- item:fresh --><p class="fe-fresh"><b>Front page updated</b> {{upd}}{{notes}}</p>
++<!-- item:fresh --><p class="fe-fresh"><span class="fe-ft"><b>Updated</b> {{upd}}{{notes}}</span>{{chip}}</p>
+ <!-- item:freshnote --> · {{text}} {{date}}
+-<!-- item:signals --><ul class="fe-sig" aria-label="Signals">{{chips}}</ul>
+-<!-- item:sigweather --><li class="fe-chip{{old}}"><a href="weather/index.html">Weather and warnings <small>read {{when}}</small></a></li>
+-<!-- item:sigevents --><li class="fe-chip"><a href="https://events.promptugal.news/" target="_blank" rel="noopener">{{n}} events coming up <small>{{m}} on {{day}}</small></a></li>
++<!-- item:wchip --><a class="fe-wchip{{old}}" href="weather/index.html" title="Weather warnings, read {{when}}">Weather</a>
+ <!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="Nothing from us yet for {name}." data-newest="Newest story" data-open="Open {name}" data-count="{n} local items from other outlets and {m} on the AI map." data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
+ <!-- item:running --><ul class="fe-sig fe-run" aria-label="Running stories">{{chips}}</ul>
+ <!-- item:runcnt --> <small>{{n}}</small>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 19a939d4f..df462c65c 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -246,20 +246,6 @@ function fillE(page, ctx) {
+         '#nav': many('nav', ctx.NAV.nav.map(n => ({ href: n.href, label: esc(n.label), cur: n.id === 'now' ? ' aria-current="page"' : '' }))),
+         lead: lead(ctx, theLead),
+         // the freshness line (cl-6.designer's homepage review, item 2): when the page was set, and by dates, never "today", which goes stale in a built page
+-        // the Signals strip (homepage review item 3): chips that carry no IPMA value, only that the weather page exists and when it was read (IPMA's values stay on the free /weather/ page, cl-6.rights R1), and the calendar's own count
+-        signals: (() => {
+-            const chips = []
+-            try {
+-                const at = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'assets/weather/snapshot.json'), 'utf8')).warnings?.read_at, ms = Date.parse(at), age = Date.parse(ctx.NOW || new Date().toISOString()) - ms
+-                if (ms && age < 48 * 36e5) chips.push(put(item('sigweather'), { old: age > 24 * 36e5 ? ' is-old' : '', when: `${new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} ${at.slice(11, 16)} UTC` }))
+-            } catch { }
+-            try {   // the data site's own counts (newsroom/tools/sync-events-count.mjs): events starting today or later, Algarve and Lisbon; not shown when the read is over 48 h old
+-                const E = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'assets/events/count.json'), 'utf8')), P = Object.values(E.places || {}).filter(p => p.read_at && Date.now() - Date.parse(p.read_at) < 48 * 36e5)
+-                const dates = P.flatMap(p => Object.entries(p.starts || {})).filter(([d]) => d >= ctx.TODAY), n = dates.reduce((a, [, c]) => a + c, 0), m = dates.filter(([d]) => d === ctx.TODAY).reduce((a, [, c]) => a + c, 0)
+-                if (n) chips.push(put(item('sigevents'), { n: String(n), m: String(m), day: nice(ctx, ctx.TODAY).replace(/<[^>]+>/g, '') }))
+-            } catch { }
+-            return chips.length ? many('signals', [{ chips: chips.join('') }]) : ''
+-        })(),
+         // "Your town" (homepage review item 4): every place with a page, its newest signed story of ours and its counts, as inert JSON; the choice is made in the browser and kept there
+         // (assets/front-e/front-e.js). Only our own stories and counts: no outside headline, no IPMA value.
+         mytown: many('mytown', [{ json: JSON.stringify(PR.filter(r => r.p.path).map(r => ({ id: r.p.id, name: r.p.name, path: r.p.path + 'index.html', n: r.news, m: r.map, a: r.a ? { href: r.a.rel, title: String(r.a.meta.title || ''), date: dayOf(dateOf(ctx, r.a) || r.a.meta.date) } : null }))).replace(/</g, '\\u003c') }]),
+@@ -310,7 +296,13 @@ function fillE(page, ctx) {
+             if (newest) notes.push(ageDays(ctx, newest) >= 1 ? { text: 'Nothing new since', date: nice(ctx, newest) } : { text: 'Newest story', date: nice(ctx, newest) })
+             if (ld && ageDays(ctx, ld) > 2) notes.push({ text: 'Lead from', date: nice(ctx, ld) })
+             const upd = U ? `<time class="fe-up" datetime="${U}">${dayOf(U).slice(8).replace(/^0/, '')} ${new Date(dayOf(U) + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })} ${U.slice(11, 16)} UTC</time>` : ''
+-            return upd || notes.length ? many('fresh', [{ upd, notes: many('freshnote', notes) }]) : ''
++            // the weather chip shares the row (homepage review v5, N20): no IPMA value, only that the weather page exists and when it was read; greyed over 24 h, gone over 48 h (cl-6.rights R1)
++            let chip = ''
++            try {
++                const at = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'assets/weather/snapshot.json'), 'utf8')).warnings?.read_at, ms = Date.parse(at), age = Date.now() - ms
++                if (ms && age < 48 * 36e5) chip = put(item('wchip'), { old: age > 24 * 36e5 ? ' is-old' : '', when: `${new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} ${at.slice(11, 16)} UTC` })
++            } catch { }
++            return upd || notes.length || chip ? many('fresh', [{ upd, notes: many('freshnote', notes), chip }]) : ''
+         })(),
+         explainer: (() => { const x = FP && FP.explainer, rel = x && typeof x.path === 'string' ? x.path : ''   // the correspondent's link to the pay-for-what-you-read page: shown only for a page that exists
+             return /^[a-z0-9-]+(\/[a-z0-9-]+)*\/index\.html$/.test(rel) && typeof x.label === 'string' && x.label.trim() && fs.existsSync(path.join(ctx.ROOT, 'content', rel.replace(/index\.html$/, 'index.md'))) ? many('explainer', [{ href: esc(rel), label: esc(cut(x.label.trim(), 80)) }]) : '' })(),
+-- 
+2.43.0
+
