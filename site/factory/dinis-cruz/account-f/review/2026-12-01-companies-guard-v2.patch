@@ -1,0 +1,202 @@
+From 15743d351237f8f5ce98d34dfdb76b987ae28f3e Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 00:55:10 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: the companies tool never writes
+ what rests on websummit.com, and --recheck makes no request to it (v2;
+ cl-6.rights D16 and D17; cl-6.security's two edits)
+
+withoutWs() in lib/companies-map.mjs: a source whose host is websummit.com or a subdomain, the fact, edge and alias that cite it, and a company field whose every source it is are left out (omitted, never blanked; name, id, type and website stay). v2, cl-6.security's edits: (1) what was added by hand (a source whose id is not s<n>, and the facts, edges and aliases that cite it) goes through the same rule, in handKept(), so a re-run keeps the hand's work but not the 34 hand sources that sit on websummit.com; (2) isWsAddr() also takes a bare address as the team's notes write it ('websummit.com/attendees/x', 'www.websummit.com/...') which does not parse as a URL, host-anchored so websummit.com.evil.io and notwebsummit.com stay. companies.mjs runs every company through both; --recheck no longer fetches a company's summit page (only its own website), and a carried summit_page is kept only if it is not a websummit.com address. Tests: the map, an only-websummit company, an untouched one, look-alikes and a subdomain, bare addresses, and the hand sources, facts, edges and aliases. An end-to-end run on a throwaway company confirmed it.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/lib/companies-map.mjs          | 31 ++++++++
+ newsroom/build/tests/test_companies_guard.mjs | 71 +++++++++++++++++++
+ newsroom/tools/companies.mjs                  | 24 +++----
+ 3 files changed, 114 insertions(+), 12 deletions(-)
+ create mode 100644 newsroom/build/tests/test_companies_guard.mjs
+
+diff --git a/newsroom/build/lib/companies-map.mjs b/newsroom/build/lib/companies-map.mjs
+index b70c1cc88..bed91e8e4 100644
+--- a/newsroom/build/lib/companies-map.mjs
++++ b/newsroom/build/lib/companies-map.mjs
+@@ -2,6 +2,7 @@
+ // this newsroom's folder per company. Pure functions, shared by newsroom/tools/companies.mjs (which writes the folders)
+ // and newsroom/tools/derive.mjs (which reads the people and the organisation names out of the sources).
+ import { ident } from './ids.mjs'
++import { isWs } from './wsonly.mjs'
+ 
+ // the public fields of a company in the team's map; everything else (why_it_matters, decision, priority, owner,
+ // status, assets) is the team's own notes, not facts about the company, and is never read
+@@ -100,3 +101,33 @@ export function companyFolder(c, read, by) {
+     ]
+     return { company, sources, facts, edges }
+ }
++
++// What rests only on websummit.com is never written (Dinis's 11 Nov rule; cl-6.rights D16 and D17, 30 Nov 2026): a source whose host is websummit.com or one of its subdomains, the fact and the edge that
++// cite it, the alias that cites it, and a company field whose every source it is (the field is left out, never blanked or guessed; its name, id, type and website stay). A source of another host stays.
++// Returns the folder without them, and what was left out, so a re-run of the tool cannot restore what the newsroom took off.
++const KEEP_ALWAYS = new Set(['id', 'type', 'name', 'website'])
++// a websummit.com address as the team's notes write it: a full URL, or bare ("websummit.com/attendees/x", "www.websummit.com/..."), which does not parse as a URL (cl-6.security, 1 Dec). Host-anchored: websummit.com.evil.io is not Web Summit
++export const isWsAddr = u => isWs(u) || /^(?:www\.)?websummit\.(?:com|net)(?:[/?#]|$)/i.test(String(u || '').trim())
++export function withoutWs(f) {
++    const drop = new Set(f.sources.filter(s => isWsAddr(s.url)).map(s => s.id))
++    if (!drop.size) return { ...f, dropped: [], omitted: [] }
++    const ok = id => !drop.has(id)
++    const fsrc = Object.fromEntries(Object.entries(f.company.field_sources || {}).map(([k, v]) => [k, (Array.isArray(v) ? v : [v]).filter(ok)]))
++    const omitted = Object.keys(fsrc).filter(k => !fsrc[k].length && !KEEP_ALWAYS.has(k))
++    const company = { ...f.company, field_sources: Object.fromEntries(Object.entries(fsrc).filter(([k]) => !omitted.includes(k))), aliases: (f.company.aliases || []).filter(a => !a.source || ok(a.source)) }
++    for (const k of omitted) delete company[k]
++    return { company, sources: f.sources.filter(x => ok(x.id)), facts: f.facts.filter(x => ok(x.source)), edges: f.edges.filter(e => !e.source || ok(e.source)), dropped: [...drop], omitted }
++}
++
++// what a company folder already holds that was added by hand (a source whose id is not s<n>, and the facts, edges and aliases that cite it), without what rests on a websummit.com address:
++// a re-run of the companies tool keeps the hand's work, but not a Web Summit source (cl-6.security, 1 Dec: 34 hand sources sat on websummit.com)
++export function handKept(was, by) {
++    const sources = (was.sources?.sources || []).filter(s => !/^s\d+$/.test(s.id)), ws = new Set(sources.filter(s => isWsAddr(s.url)).map(s => s.id))
++    return {
++        sources: sources.filter(s => !ws.has(s.id)),
++        facts: (was.facts?.facts || []).filter(x => !/^f-s\d+$/.test(x.id) && !ws.has(x.source)),
++        edges: (was.edges?.edges || []).filter(e => e.by !== by && !ws.has(e.source)),
++        aliases: (was.company?.aliases || []).filter(a => a.hand && !ws.has(a.source)),
++        dropped: ws.size,
++    }
++}
+diff --git a/newsroom/build/tests/test_companies_guard.mjs b/newsroom/build/tests/test_companies_guard.mjs
+new file mode 100644
+index 000000000..2c38f5bb6
+--- /dev/null
++++ b/newsroom/build/tests/test_companies_guard.mjs
+@@ -0,0 +1,71 @@
++#!/usr/bin/env node
++/* test_companies_guard.mjs: a re-run of the companies tool never restores what rests only on websummit.com.   node newsroom/build/tests/test_companies_guard.mjs */
++import { companyFolder, withoutWs, handKept, isWsAddr } from '../lib/companies-map.mjs'
++let bad = 0
++const t = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`FAIL ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`) } }
++const read = { repository: 'r', path: 'p', read_on: '2026-11-01', by: 'curator' }
++const mk = sources => ({ id: 'acme', name: 'Acme', website: 'https://acme.example', what: 'Makes things', category: 'security', country: 'Portugal', attending: 'yes', attending_as: 'Exhibitor', sources })
++// the shapes of the team's map: a session page on websummit.com, an attendee page, the company's own site, a news site
++const SES = { url: 'https://websummit.com/sessions/lis26/abc/x', read_on: '2026-11-01', supports: 'Acme names Acme as the speaker\'s organisation' }
++const ATT = { url: 'https://websummit.com/attendees/lis26/uuid/y', read_on: '2026-11-01', supports: 'LIS26 attendee page: Jo Doe, CTO, Acme; based in Portugal' }
++const OWN = { url: 'https://acme.example/about', read_on: '2026-11-06', supports: 'Acme makes fraud tools; filed under security' }
++const NEWS = { url: 'https://news.example/acme', read_on: '2026-11-07', supports: 'Press coverage of Acme' }
++
++{
++    const f = withoutWs(companyFolder(mk([SES, ATT, OWN, NEWS]), read, 'tool'))
++    t('both websummit.com sources are dropped', f.dropped.sort(), ['s1', 's2'])
++    t('the other sources stay', f.sources.map(s => s.id), ['s3', 's4'])
++    t('no fact cites a dropped source', f.facts.every(x => !['s1', 's2'].includes(x.source)), true)
++    t('no edge cites a dropped source', f.edges.every(e => !e.source || !['s1', 's2'].includes(e.source)), true)
++    t('no alias cites a dropped source', f.company.aliases.every(a => !a.source || !['s1', 's2'].includes(a.source)), true)
++    t('no field source names a dropped source', Object.values(f.company.field_sources).flat().some(id => ['s1', 's2'].includes(id)), false)
++    t('name, id, type and website stay', ['id', 'type', 'name', 'website'].every(k => k in f.company), true)
++}
++{
++    const f = withoutWs(companyFolder(mk([SES, ATT, OWN]), read, 'tool'))
++    const cs = f.company.field_sources
++    t('a field kept by another source keeps it', Object.entries(cs).filter(([, v]) => v.includes('s3')).length > 0, true)
++}
++{   // a company whose every source is websummit.com: every sourced field is left out, the identity stays
++    const f = withoutWs(companyFolder(mk([SES, ATT]), read, 'tool'))
++    t('every source dropped', f.sources, [])
++    t('the sourced fields are left out, not blanked', ['country', 'attending', 'attending_as', 'what', 'category'].some(k => k in f.company), false)
++    t('and the identity stays', [f.company.id, f.company.name], ['acme', 'Acme'])
++    t('and they are reported', f.omitted.length > 0, true)
++}
++{   // nothing from websummit.com: untouched
++    const base = companyFolder(mk([OWN, NEWS]), read, 'tool'), f = withoutWs(base)
++    t('no websummit.com source: the folder is unchanged', [f.sources.length, f.facts.length, f.edges.length, f.dropped.length, f.omitted.length], [base.sources.length, base.facts.length, base.edges.length, 0, 0])
++}
++{   // a look-alike host is not websummit.com; a subdomain is
++    const A = { url: 'https://notwebsummit.com/x', read_on: '2026-11-01', supports: 'a look-alike' }, B = { url: 'https://app.websummit.com/y', read_on: '2026-11-01', supports: 'the app' }
++    const f = withoutWs(companyFolder(mk([A, B, OWN]), read, 'tool'))
++    t('the look-alike stays, the subdomain goes', [f.sources.map(s => s.id), f.dropped], [['s1', 's3'], ['s2']])
++}
++{   // a bare address, as the team's notes write one, is websummit.com too (cl-6.security, 1 Dec); a host that only starts with its name is not
++    t('a full URL', isWsAddr('https://websummit.com/attendees/x'), true)
++    t('a bare websummit.com address', isWsAddr('websummit.com/attendees/lis26/abc'), true)
++    t('a bare www address', isWsAddr('www.websummit.com/sessions/y'), true)
++    t('a subdomain', isWsAddr('https://app.websummit.com/z'), true)
++    t('websummit.net', isWsAddr('websummit.net/x'), true)
++    t('a longer host that starts with it is not', isWsAddr('websummit.com.evil.io/x'), false)
++    t('a look-alike is not', isWsAddr('notwebsummit.com/x'), false)
++    t('another site is not', isWsAddr('https://acme.example/websummit.com/'), false)
++    const f = withoutWs(companyFolder(mk([{ url: 'websummit.com/attendees/lis26/abc', read_on: '2026-11-01', supports: 'a bare one' }, OWN]), read, 'tool'))
++    t('a bare websummit.com source is dropped from the map', f.dropped, ['s1'])
++}
++{   // what was added by hand is kept, but not what rests on websummit.com (34 hand sources sat on it on 1 Dec)
++    const was = {
++        sources: { sources: [{ id: 's1', url: 'https://websummit.com/a' }, { id: 'h1', url: 'https://websummit.com/sessions/x' }, { id: 'h2', url: 'websummit.com/attendees/y' }, { id: 'h3', url: 'https://acme.example/b' }] },
++        facts: { facts: [{ id: 'f-s1', source: 's1' }, { id: 'f-h1', source: 'h1' }, { id: 'f-h3', source: 'h3' }] },
++        edges: { edges: [{ verb: 'x', source: 'h1', by: 'hand' }, { verb: 'y', source: 'h3', by: 'hand' }, { verb: 'z', source: 's1', by: 'tool' }] },
++        company: { aliases: [{ name: 'A', hand: true, source: 'h1' }, { name: 'B', hand: true, source: 'h3' }, { name: 'C', source: 's1' }] },
++    }
++    const k = handKept(was, 'tool')
++    t('hand sources: the websummit.com ones go, the other stays', k.sources.map(x => x.id), ['h3'])
++    t('hand facts: the one citing a dropped hand source goes; a map fact (f-sN) is regenerated, not kept', k.facts.map(x => x.id), ['f-h3'])
++    t('hand edges: the one citing a dropped source goes; the tool\'s own are regenerated', k.edges.map(e => e.verb), ['y'])
++    t('hand aliases: the one citing a dropped source goes', k.aliases.map(a => a.name), ['B'])
++    t('and the count is reported', k.dropped, 2)
++}
++if (bad) process.exit(1); console.log('ok test_companies_guard')
+diff --git a/newsroom/tools/companies.mjs b/newsroom/tools/companies.mjs
+index 7cd1555d6..dcfd87363 100644
+--- a/newsroom/tools/companies.mjs
++++ b/newsroom/tools/companies.mjs
+@@ -24,7 +24,7 @@
+ import fs from 'node:fs'
+ import path from 'node:path'
+ import { fileURLToPath } from 'node:url'
+-import { companyFolder, PUBLIC } from '../build/lib/companies-map.mjs'
++import { companyFolder, withoutWs, handKept, isWsAddr, PUBLIC } from '../build/lib/companies-map.mjs'
+ 
+ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+ const BY = 'newsroom/tools/companies.mjs'
+@@ -47,30 +47,30 @@ async function status(url) {
+ }
+ const sleep = ms => new Promise(r => setTimeout(r, ms))
+ 
+-let n = 0
++let n = 0, dropped = 0, hand = 0, omitted = []
+ for (const raw of input.companies) {
+     if (only && !only.has(raw.id)) continue
+     const c = Object.fromEntries(PUBLIC.map(k => [k, raw[k]]))
+     const dir = `data/companies/${c.id}`
+-    const f = companyFolder(c, read, BY)
++    const f = withoutWs(companyFolder(c, read, BY))   // nothing that rests only on websummit.com is written
+     const was = { company: old(`${dir}/company.json`), sources: old(`${dir}/sources.json`), facts: old(`${dir}/facts.json`), edges: old(`${dir}/edges.json`), recheck: old(`${dir}/recheck.json`) }
+-    const handAliases = (was.company?.aliases || []).filter(a => a.hand)
+-    out(`${dir}/company.json`, { $schema: '../../schemas/company.schema.json', ...f.company, aliases: [...f.company.aliases, ...handAliases] })
+-    out(`${dir}/sources.json`, { $schema: '../../schemas/company-sources.schema.json', company: c.id, sources: [...f.sources, ...(was.sources?.sources || []).filter(s => !/^s\d+$/.test(s.id))] })
+-    out(`${dir}/facts.json`, { $schema: '../../schemas/company-facts.schema.json', company: c.id, facts: [...f.facts, ...(was.facts?.facts || []).filter(x => !/^f-s\d+$/.test(x.id))] })
+-    out(`${dir}/edges.json`, { $schema: '../../schemas/company-edges.schema.json', company: c.id, edges: [...f.edges, ...(was.edges?.edges || []).filter(e => e.by !== BY)] })
++    dropped += f.dropped.length; for (const k of f.omitted) omitted.push(`${c.id}.${k}`)
++    const hk = handKept(was, BY); hand += hk.dropped   // what was added by hand is kept, but not what rests on a websummit.com address
++    out(`${dir}/company.json`, { $schema: '../../schemas/company.schema.json', ...f.company, aliases: [...f.company.aliases, ...hk.aliases] })
++    out(`${dir}/sources.json`, { $schema: '../../schemas/company-sources.schema.json', company: c.id, sources: [...f.sources, ...hk.sources] })
++    out(`${dir}/facts.json`, { $schema: '../../schemas/company-facts.schema.json', company: c.id, facts: [...f.facts, ...hk.facts] })
++    out(`${dir}/edges.json`, { $schema: '../../schemas/company-edges.schema.json', company: c.id, edges: [...f.edges, ...hk.edges] })
+     const log = was.recheck?.log || []
+     let entry = null
+     if (process.argv.includes('--recheck')) {
+-        const ws = f.sources.find(s => /websummit\.com\/(appearances|attendees|sessions)\/lis26\//.test(s.url))
+         entry = { checked_at: new Date().toISOString().slice(0, 16) + 'Z', by: AGENT }
+-        if (ws) { entry.summit_page = { url: ws.url, status: await status(ws.url) }; await sleep(1500) }
++        // no request to websummit.com: a machine read of its pages is against the rule (cl-6.rights); the company's own website is the only re-check
+         if (c.website) { entry.website = { url: c.website, status: await status(c.website) }; await sleep(1500) }
+     } else if (raw.recheck && !log.some(e => e.checked_at === raw.recheck.checked_at)) {
+-        entry = { checked_at: raw.recheck.checked_at, by: AGENT, ...(raw.recheck.summit_page ? { summit_page: raw.recheck.summit_page } : {}), ...(raw.recheck.website?.url ? { website: raw.recheck.website } : {}) }
++        entry = { checked_at: raw.recheck.checked_at, by: AGENT, ...(raw.recheck.summit_page && !isWsAddr(raw.recheck.summit_page.url) ? { summit_page: raw.recheck.summit_page } : {}), ...(raw.recheck.website?.url ? { website: raw.recheck.website } : {}) }
+     }
+     out(`${dir}/recheck.json`, { $schema: '../../schemas/company-recheck.schema.json', company: c.id, log: entry ? [...log, entry] : log })
+     n++
+ }
+ const gone = fs.existsSync(path.join(ROOT, 'data/companies')) ? fs.readdirSync(path.join(ROOT, 'data/companies')).filter(d => !input.companies.some(c => c.id === d)) : []
+-console.log(`${n} companies written to data/companies/` + (gone.length ? `; not in the map, left as they are: ${gone.join(', ')}` : ''))
++console.log(`${n} companies written to data/companies/` + (dropped || hand ? `; ${dropped + hand} websummit.com source(s) left out (${hand} added by hand), and ${omitted.length} field(s) that rested only on them${omitted.length ? ' (' + omitted.slice(0, 8).join(', ') + (omitted.length > 8 ? ', ...' : '') + ')' : ''}` : '') + (gone.length ? `; not in the map, left as they are: ${gone.join(', ')}` : ''))
+-- 
+2.43.0
+
