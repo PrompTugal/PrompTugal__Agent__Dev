@@ -1,0 +1,55 @@
+From 5a55fbc2b99b2d2925c0ff82434be2bab569cd37 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Tue, 1 Dec 2026 11:08:39 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: on narrow phones the Weather chip
+ is its icon (the word stays as the accessible name, a 44 px tap target) so
+ the freshness line keeps its date; at 340 px and below 'Updated' goes and the
+ date and time stay (cl-6.designer)
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css  | 10 ++++++++++
+ assets/front-e/front-e.tmpl |  4 ++--
+ 2 files changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index b59331f0d..da15a251f 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -335,3 +335,13 @@
+     .em-tools .fe-town-ctl { display: none !important; }
+     .fe-town-row { display: flex; align-items: center; width: 100%; min-height: 44px; box-sizing: border-box; margin: 0 0 6px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--panel); color: var(--ink); font: 600 14px var(--sans); text-align: left; cursor: pointer; }
+ }
++
++/* narrow phones (cl-6.designer v5): the Weather chip is its icon, with a 44 px tap target and its word kept as the accessible name, so the freshness line keeps its date;
++   at 340 px and below "Updated" goes too and the date and time stay */
++.fe-wi { display: none; } .fe-wchip { position: relative; }
++@media (max-width: 361px) {
++    .fe-wt { display: none; } .fe-wi { display: block; }
++    .fe-wchip { display: inline-flex; align-items: center; justify-content: center; padding: 3px 7px; }
++    .fe-wchip::after { content: ''; position: absolute; inset: -11px -6px; }   /* the 44 px tap target around a smaller pill */
++}
++@media (max-width: 340px) { .fe-upd { display: none; } }
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index bbe40d6cb..2b2a46ad5 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -59,9 +59,9 @@
+ <!-- item:mlbl --><text class="lbl" x="{{x}}" y="{{y}}" text-anchor="{{anchor}}">{{name}}</text>
+ <!-- item:mcnt --><text class="cnt" x="{{x}}" y="{{y}}">{{n}}</text>
+ <!-- item:mnext --><g class="next"><title>{{title}}: coming next</title><circle cx="{{x}}" cy="{{y}}" r="3.2"/><text x="{{lx}}" y="{{ly}}">{{title}}</text></g>
+-<!-- item:fresh --><p class="fe-fresh"><span class="fe-ft"><b>Updated</b> {{upd}}{{notes}}</span>{{chip}}</p>
++<!-- item:fresh --><p class="fe-fresh"><span class="fe-ft"><b class="fe-upd">Updated</b> {{upd}}{{notes}}</span>{{chip}}</p>
+ <!-- item:freshnote --> · {{text}} {{date}}
+-<!-- item:wchip --><a class="fe-wchip{{old}}" href="weather/index.html" title="Weather warnings, read {{when}}">Weather</a>
++<!-- item:wchip --><a class="fe-wchip{{old}}" href="weather/index.html" aria-label="Weather" title="Weather warnings, read {{when}}"><svg class="fe-wi" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9.5 4.25 4.25 0 0 1 17.5 18z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="fe-wt">Weather</span></a>
+ <!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-short="Town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="Nothing from us yet for {name}." data-newest="Newest story" data-open="Open {name}" data-count="{n} local items from other outlets and {m} on the AI map." data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
+ <!-- item:running --><ul class="fe-sig fe-run" aria-label="Running stories">{{chips}}</ul>
+ <!-- item:runcnt --> <small>{{n}}</small>
+-- 
+2.43.0
+
