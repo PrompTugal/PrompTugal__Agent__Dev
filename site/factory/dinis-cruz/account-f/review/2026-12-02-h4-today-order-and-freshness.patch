@@ -1,0 +1,46 @@
+From 8cc1085f8b114f7deca15a3d4204cb301be4abe3 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 01:42:22 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: home: Today newest first (or the
+ correspondent's own list); the freshness time is the build's own
+
+From Dinis's live screenshot of v0.1.2587 (relayed by cl-6.homepage, 2 Dec 2026). (1) Today put the 1 Dec AWS story last, because the correspondent's top list has it fifth. Now Today takes the correspondent's own "today" list from front-page.json when that file has one (a list of article slugs, or of {article}); otherwise our newest signed stories first, ties kept in the correspondent's top order, five at most, the lead never in it, each once. On the built page the AWS story (1 Dec) is now first. (2) The freshness line read "Updated 1 Dec 19:57 UTC" on a build of 2 Dec: the value was front-page.json's "updated", typed by hand. It is now the time the page is built, as the design asked ("computed at build, never hand-written"); "Nothing new since <date>" beside it still says how old the news is. Built page now reads 2 Dec 01:41 UTC.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/front-e.mjs | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index c6245c97a..3fd0ffcc1 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -266,7 +266,10 @@ function fillE(page, ctx) {
+         // "Your town" (homepage review item 4): every place with a page, its newest signed story of ours and its counts, as inert JSON; the choice is made in the browser and kept there
+         // (assets/front-e/front-e.js). Only our own stories and counts: no outside headline, no IPMA value.
+         // H2.6, "A plus freshness" (Dinis's choice via cl-6.homepage, 2 Dec 2026; cl-6.designer's mock): Today is the correspondent's top list after the lead, each story once, then our newest signed stories to make five
+-        today: (() => { const list = [...topList, ...recent.map(x => x.a)].filter((a, i, l) => a !== theLead && l.indexOf(a) === i).slice(0, 5)
++        // the correspondent's own "today" list in front-page.json when it has one; else our newest signed stories first, ties in the correspondent's top order (Dinis, 2 Dec: the 1 Dec story was last)
++        today: (() => { const own = FP && Array.isArray(FP.today) ? FP.today.map(t => t && bySlug.get(typeof t === 'string' ? t : t.article)).filter(Boolean) : []
++            const pool = [...topList, ...recent.map(x => x.a)].filter((a, i, l) => a !== theLead && l.indexOf(a) === i), when = a => dayOf(dateOf(ctx, a) || a.meta.date)
++            const list = [...(own.length ? own : pool.map((a, i) => [a, i]).sort((x, y) => when(y[0]).localeCompare(when(x[0])) || x[1] - y[1]).map(x => x[0]))].filter((a, i, l) => a !== theLead && l.indexOf(a) === i).slice(0, 5)
+             const th = a => pic(a) ? put(item('photothumb'), { href: a.rel, src: esc(pic(a).path), alt: esc(pic(a).alt), w: pic(a).w, h: pic(a).h }) : imageFile(a, 'thumb') ? put(item('thumb'), { href: a.rel, picture: picture(esc, a, 'thumb', true) }) : ''
+             return list.length ? many('today', [{ n: String(list.length), rows: list.map(a => put(item('ti'), { href: a.rel, title: esc(String(a.meta.title || '')), date: nice(ctx, a.meta.date), thumb: th(a) })).join('') }]) : '' })(),
+         figures: many('figures', [{ places: String(PR.length), signed: String(signed), news: String(PR.reduce((n, r) => n + r.news, 0)), map: String(PR.reduce((n, r) => n + r.map, 0)) }]),
+@@ -300,7 +303,8 @@ function fillE(page, ctx) {
+             } catch { return '' }
+         })(),
+         fresh: (() => {
+-            const U = FP && /^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/.test(FP.updated || '') ? FP.updated : '', dd = a => dayOf(dateOf(ctx, a) || a.meta.date)
++            const U = new Date().toISOString().slice(0, 16) + 'Z', dd =   // the time this page was built (Dinis, 2 Dec: the line read 19:57 on a 2 Dec build, a value the correspondent had typed); "Nothing new since" below it says how old the news is
++             a => dayOf(dateOf(ctx, a) || a.meta.date)
+             const newest = fo.map(dd).filter(Boolean).sort().pop(), ld = theLead ? dd(theLead) : ''
+             const notes = []
+             if (newest) notes.push(ageDays(ctx, newest) >= 1 ? { text: 'Nothing new since', date: nice(ctx, newest) } : { text: 'Newest story', date: nice(ctx, newest) })
+-- 
+2.43.0
+
