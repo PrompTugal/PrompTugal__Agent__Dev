@@ -1,8 +1,8 @@
 From 25e671e09058af39063ebd2a40428e5ff842ded3 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 2 Dec 2026 12:34:53 +0000
-Subject: [PATCH] cl-6.dev: H4 aggregator home (map, week bar, Play, beeswarm,
- picks and findings, poster link-out), nav to Now/News/About
+Subject: [PATCH 1/3] cl-6.dev: H4 aggregator home (map, week bar, Play,
+ beeswarm, picks and findings, poster link-out), nav to Now/News/About
 
 Agent: cl-6.dev@PrompTugal.dinis
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -2268,6 +2268,233 @@ index 000000000..7969a0143
 +fs.writeFileSync(OUT + 'home-picks.json', picks)
 +fs.writeFileSync(OUT + 'PROVENANCE.json', JSON.stringify({ about: 'Where newsroom/build/aggregator/ comes from: the Editor\'s lets/ at the named commit, through newsroom/tools/aggregator-prep.mjs (counts, ISO dates, our own place ids and labels, topic indexes; no title, URL or source name). home-picks.json is a byte copy.', editor_repository: 'PrompTugal/PrompTugal__Agent__Editor', editor_commit: commit, home_picks_sha256: crypto.createHash('sha256').update(picks).digest('hex'), index_generated: idx.generated }, null, 1) + '\n')
 +console.log('aggregator-prep: ok,', weeks.length, 'weeks,', towns.length, 'towns, picks sha256', crypto.createHash('sha256').update(picks).digest('hex').slice(0, 16))
+-- 
+2.43.0
+
+
+From ac58a0ea48bc496fcab952402b753cd1a35865b2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 12:44:08 +0000
+Subject: [PATCH 2/3] cl-6.dev: H4 folded bands, home never-charged (free:
+ true)
+
+Agent: cl-6.dev@PrompTugal.dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
+---
+ assets/aggregator/aggregator.css  |  4 ++++
+ assets/aggregator/aggregator.js   |  2 ++
+ assets/aggregator/aggregator.tmpl | 16 ++++++++--------
+ content/index.md                  |  1 +
+ 4 files changed, 15 insertions(+), 8 deletions(-)
+
+diff --git a/assets/aggregator/aggregator.css b/assets/aggregator/aggregator.css
+index f8bbbb4ac..204d42d47 100644
+--- a/assets/aggregator/aggregator.css
++++ b/assets/aggregator/aggregator.css
+@@ -29,3 +29,7 @@
+ @media(min-width:900px){.agg-cols{display:grid;grid-template-columns:420px 1fr;gap:28px}}
+ /* in the home column: after the freshness line (order 5), before the lead (10) */
+ .fe > .fe-w.fe-agg{order:6!important}
++
++.agg-fold{border-top:2px solid var(--agg-ink);margin:14px 0 0;padding-top:4px}
++.agg-fold>summary{font:700 12px/1.3 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;padding:10px 0;min-height:44px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
++.agg-fold>summary::marker{color:var(--agg-ink)}
+diff --git a/assets/aggregator/aggregator.js b/assets/aggregator/aggregator.js
+index e10d5991d..963d066ae 100644
+--- a/assets/aggregator/aggregator.js
++++ b/assets/aggregator/aggregator.js
+@@ -116,6 +116,8 @@
+   ;[].forEach.call(document.querySelectorAll('.agg-chip[data-f]'), function (c) { c.onclick = function () { stop(); fresh = c.dataset.f === '1'; go(fresh ? CUR : wk, 1) } })
+   $('agg-play').onclick = play
+   $('agg-range').oninput = function () { stop(); fresh = false; go(+this.value, 1) }
++  // the folds start closed on a phone and open on a wide screen
++  if (matchMedia('(min-width: 900px)').matches) [].forEach.call(root.querySelectorAll('details.agg-fold'), function (d) { d.open = true })
+   var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { swarm(); draw() }, 120) })
+   document.addEventListener('visibilitychange', function () { if (!document.hidden) draw() })
+   stop(); ui()
+diff --git a/assets/aggregator/aggregator.tmpl b/assets/aggregator/aggregator.tmpl
+index e578a6548..222d573cb 100644
+--- a/assets/aggregator/aggregator.tmpl
++++ b/assets/aggregator/aggregator.tmpl
+@@ -12,14 +12,14 @@
+ <p id="agg-read" aria-live="polite"></p>
+ <div class="agg-near" id="agg-near"></div>
+ <noscript><ul class="agg-nojs">{{nojs}}</ul></noscript>
+-<h2>Coming up <span class="agg-sub">rest of this week and next</span></h2>
+-<p class="agg-note">Items dated after today: date, town and topic only. They are not on the map until their day comes.</p><ul class="agg-cu">{{coming}}</ul>
+-<h2>Places we still need to get data from</h2>
+-<div class="agg-near"><b>Aveiro</b> is on the map as "still to source". Planned, not yet tried, so not on the map: <b>{{planned}}</b>. Of the official sources we tried, <b>{{refused}}</b> refused automated readers and <b>{{noroute}}</b> offer no feed or route; we record each as "tried, blocked" and never work round a refusal. Thin so far: {{thin}}. <span class="agg-mono">That is where we could not read the institutions, not where nothing happens.</span> <a href="https://github.com/PrompTugal/AgileCell__Sites__PrompTugal-Homepage/blob/a55ff54/notes/2026-12-02-places-to-source.md" target="_blank" rel="noopener noreferrer">The fuller list</a>.</div>
++<details class="agg-fold"><summary>Coming up <span class="agg-sub">rest of this week and next</span></summary>
++<p class="agg-note">Items dated after today: date, town and topic only. They are not on the map until their day comes.</p><ul class="agg-cu">{{coming}}</ul></details>
++<details class="agg-fold"><summary>Places we still need to get data from <span class="agg-sub">{{refused}} refused us, {{noroute}} no route</span></summary>
++<div class="agg-near"><b>Aveiro</b> is on the map as "still to source". Planned, not yet tried, so not on the map: <b>{{planned}}</b>. Of the official sources we tried, <b>{{refused}}</b> refused automated readers and <b>{{noroute}}</b> offer no feed or route; we record each as "tried, blocked" and never work round a refusal. Thin so far: {{thin}}. <span class="agg-mono">That is where we could not read the institutions, not where nothing happens.</span> <a href="https://github.com/PrompTugal/AgileCell__Sites__PrompTugal-Homepage/blob/a55ff54/notes/2026-12-02-places-to-source.md" target="_blank" rel="noopener noreferrer">The fuller list</a>.</div></details>
+ </div></div>
+-<h2>The same items day by day <span class="agg-sub">beeswarm</span></h2>
++<details class="agg-fold"><summary>The same items day by day <span class="agg-sub">beeswarm, ten weeks</span></summary>
+ <p class="agg-note">One dot per item on the day it is dated; a row per town (most items first), a column per ISO week, the week in progress starred. <b>Hatched</b> = before our sources reach that town, or no usable source yet: not a quiet week. <b>Hollow</b> = the date is a sitemap modified date, not surely the publication day. Tap a column to choose that week on the map.</p>
+-<canvas id="agg-sw" class="agg-sw" role="img" aria-label="Beeswarm: one dot per item on its day, a row per town, the last ten weeks"></canvas>
++<canvas id="agg-sw" class="agg-sw" role="img" aria-label="Beeswarm: one dot per item on its day, a row per town, the last ten weeks"></canvas></details>
+ <h2>Video <span class="agg-sub">Portugal, town by town</span></h2>
+ <div class="agg-video"><a class="agg-poster" href="https://www.youtube.com/watch?v={{video}}" target="_blank" rel="noopener noreferrer"><img src="assets/aggregator/poster.jpg" width="1280" height="720" loading="lazy" alt="A frame from the showreel: a map of Portugal with glowing dots. Opens the video on YouTube."><span class="agg-playmark" aria-hidden="true">&#9654;</span></a>
+ <div class="agg-vt"><a class="agg-vbtn" href="https://www.youtube.com/watch?v={{video}}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+@@ -29,9 +29,9 @@
+ <script type="application/json" id="agg-data">{{json}}</script>
+ </section>
+ <!-- part:picks -->
+-<h2 id="agg-picks">What local institutions published, picked <span class="agg-sub">{{count}} items, newest first</span></h2><p class="agg-note">Each line is the institution's own headline, linked to the source, with the date we read it. We add one line of our own; the text stays theirs.</p><ol class="agg-picks">{{rows}}</ol>
++<details class="agg-fold" id="agg-picks"><summary>What local institutions published, picked <span class="agg-sub">{{count}} items, newest first</span></summary><p class="agg-note">Each line is the institution's own headline, linked to the source, with the date we read it. We add one line of our own; the text stays theirs.</p><ol class="agg-picks">{{rows}}</ol></details>
+ <!-- part:findings -->
+-<h2 id="agg-found">What our research found</h2><ul class="agg-found">{{rows}}</ul>
++<details class="agg-fold" id="agg-found"><summary>What our research found <span class="agg-sub">six findings</span></summary><ul class="agg-found">{{rows}}</ul></details>
+ <!-- item:bar --><button type="button" aria-label="Week {{w}}"><i></i><span></span></button>
+ <!-- item:nojs --><li>{{name}}: {{what}}</li>
+ <!-- item:cu --><li><b><time datetime="{{d}}">{{ds}}</time></b> · {{town}} · {{topics}}</li>
+diff --git a/content/index.md b/content/index.md
+index a1f980eea..0c89a012b 100644
+--- a/content/index.md
++++ b/content/index.md
+@@ -2,6 +2,7 @@
+ title: PrompTugal.news, Portugal town by town
+ summary: PrompTugal.news, independent local news about technology and AI in Portugal, town by town, starting with the Algarve's 17 places. Each place has its own AI agent; every fact sourced and dated.
+ layout: wide
++free: true
+ ---
+ <!-- front:e -->
+ <!-- front:designs -->
+-- 
+2.43.0
+
+
+From 8c94968650d5ce4c324a117b83eeda96666f373c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 12:47:54 +0000
+Subject: [PATCH 3/3] cl-6.dev: App button out of the top bar; sites bar leaves
+ out sites not on current data (bar_hidden flag, this site's own bar only)
+
+Agent: cl-6.dev@PrompTugal.dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
+---
+ assets/sites/sites.json           | 24 ++++++++++++++++--------
+ newsroom/build/features/app.mjs   |  3 ++-
+ newsroom/build/features/sites.mjs |  4 +++-
+ 3 files changed, 21 insertions(+), 10 deletions(-)
+
+diff --git a/assets/sites/sites.json b/assets/sites/sites.json
+index 0833ec9fe..07f883b21 100644
+--- a/assets/sites/sites.json
++++ b/assets/sites/sites.json
+@@ -36,35 +36,40 @@
+       "name": "Startups",
+       "url": "https://startups.promptugal.news/",
+       "line": "startups and their funding, by place",
+-      "accent": "#d4761a"
++      "accent": "#d4761a",
++      "bar_hidden": "hidden from promptugal.news's own bar on 2 Dec 2026 (Dinis: only pages built on real data) until the site is rebuilt on current data; the registry the other sites read is unchanged"
+     },
+     {
+       "id": "travel",
+       "name": "Travel",
+       "url": "https://travel.promptugal.news/",
+       "line": "flights, transport, strikes, events",
+-      "accent": "#2e8b57"
++      "accent": "#2e8b57",
++      "bar_hidden": "hidden from promptugal.news's own bar on 2 Dec 2026 (Dinis: only pages built on real data) until the site is rebuilt on current data; the registry the other sites read is unchanged"
+     },
+     {
+       "id": "events",
+       "name": "Events",
+       "url": "https://events.promptugal.news/",
+       "line": "what is on, and where we found it",
+-      "accent": "#b5179e"
++      "accent": "#b5179e",
++      "bar_hidden": "hidden from promptugal.news's own bar on 2 Dec 2026 (Dinis: only pages built on real data) until the site is rebuilt on current data; the registry the other sites read is unchanged"
+     },
+     {
+       "id": "signals",
+       "name": "Signals",
+       "url": "https://signals.promptugal.news/",
+       "line": "weak signals from public sources",
+-      "accent": "#8a6d00"
++      "accent": "#8a6d00",
++      "bar_hidden": "hidden from promptugal.news's own bar on 2 Dec 2026 (Dinis: only pages built on real data) until the site is rebuilt on current data; the registry the other sites read is unchanged"
+     },
+     {
+       "id": "library",
+       "name": "Library",
+       "url": "https://library.promptugal.news/",
+       "line": "the catalogue at the heart of everything",
+-      "accent": "#5a5a5a"
++      "accent": "#5a5a5a",
++      "bar_hidden": "hidden from promptugal.news's own bar on 2 Dec 2026 (Dinis: only pages built on real data) until the site is rebuilt on current data; the registry the other sites read is unchanged"
+     },
+     {
+       "id": "videos",
+@@ -78,21 +83,24 @@
+       "name": "Live",
+       "url": "https://live.promptugal.news/",
+       "line": "what is happening now",
+-      "accent": "#0a7d4f"
++      "accent": "#0a7d4f",
++      "bar_hidden": "hidden from promptugal.news's own bar on 2 Dec 2026 (Dinis: only pages built on real data) until the site is rebuilt on current data; the registry the other sites read is unchanged"
+     },
+     {
+       "id": "cyber",
+       "name": "Cyber",
+       "url": "https://cyber.promptugal.news/",
+       "line": "security news and advisories",
+-      "accent": "#3d3d9e"
++      "accent": "#3d3d9e",
++      "bar_hidden": "hidden from promptugal.news's own bar on 2 Dec 2026 (Dinis: only pages built on real data) until the site is rebuilt on current data; the registry the other sites read is unchanged"
+     },
+     {
+       "id": "bulletins",
+       "name": "Bulletins",
+       "url": "https://bulletins.promptugal.news/",
+       "line": "the daily bulletins",
+-      "accent": "#a0522d"
++      "accent": "#a0522d",
++      "bar_hidden": "hidden from promptugal.news's own bar on 2 Dec 2026 (Dinis: only pages built on real data) until the site is rebuilt on current data; the registry the other sites read is unchanged"
+     }
+   ],
+   "preview_spec": [
+diff --git a/newsroom/build/features/app.mjs b/newsroom/build/features/app.mjs
+index 8e8497300..0f6365095 100644
+--- a/newsroom/build/features/app.mjs
++++ b/newsroom/build/features/app.mjs
+@@ -14,7 +14,8 @@ const T = fs.readFileSync(new URL('../../../assets/app/app.tmpl', import.meta.ur
+ const part = n => (T.split(`<!-- part:${n} -->\n`)[1] || '').split('\n<!-- ')[0]
+ const SUMMARY = 'Archive of the Web Summit 2026 programme app, in your browser: pick sessions, see clashes and free time, add them to your calendar. No store, no account; your picks stay on your device.'
+ 
+-export const assets = { css: ['assets/app/pane.css'], js: ['assets/app/pane.js'] }
++// the "App" button in the top bar is gone (Dinis, 2 Dec 2026: the app will be on the App Store); the pane's files stay for when its link returns
++export const assets = { css: [], js: [] }
+ 
+ export function pages() {
+     // the app's words in 21 cultures (assets/app/i18n.json; Dinis 19:25, the cultures of send.sgraph.ai), in the page, so nothing is fetched for them
+diff --git a/newsroom/build/features/sites.mjs b/newsroom/build/features/sites.mjs
+index a2813d777..5fe8e1783 100644
+--- a/newsroom/build/features/sites.mjs
++++ b/newsroom/build/features/sites.mjs
+@@ -24,7 +24,7 @@ let HTML = null
+ export function decorate(p) {
+     if (p.bare || p.raw || p.sitesBar || !p.md) return
+     p.sitesBar = true
+-    if (HTML === null) HTML = render(phoneFirst(registry()), { here: 'promptugal.news' })   // the sister sites open in the same tab (Dinis, 19 Nov 03:18)
++    if (HTML === null) HTML = render(barVisible(phoneFirst(registry())), { here: 'promptugal.news' })   // the sister sites open in the same tab (Dinis, 19 Nov 03:18)
+     if (!HTML) return
+     p.top = HTML
+     p.assets = { ...(p.assets || {}), css: [...((p.assets && p.assets.css) || []), CSS], js: [...((p.assets && p.assets.js) || []), JS] }
+@@ -32,6 +32,8 @@ export function decorate(p) {
+ // this site's own bar puts Videos next to Weather so both are on screen on a phone, where Videos was off the edge at 375 px (cl-6.designer's homepage review, item 10);
+ // the registry served to the sister sites keeps its own order
+ const phoneFirst = r => { const v = r.sites.find(s => s.id === 'videos'); return v && r.sites.some(s => s.id === 'weather') ? { ...r, sites: r.sites.filter(s => s !== v).flatMap(s => s.id === 'weather' ? [s, v] : [s]) } : r }
++// this site's own bar leaves out a site flagged bar_hidden in the registry (Dinis, 2 Dec 2026); the registry served to the sister sites keeps every entry
++const barVisible = r => ({ ...r, sites: r.sites.filter(s => !s.bar_hidden) })
+ const reg = () => JSON.parse(R('assets/sites/sites.json'))
+ // every version's pin, append-only (assets/sites/pins.json; security@, 19 Nov): a site checks its own version's pin
+ const PINS = () => JSON.parse(R('assets/sites/pins.json'))
 -- 
 2.43.0
 
