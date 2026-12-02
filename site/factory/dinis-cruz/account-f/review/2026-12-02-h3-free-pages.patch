@@ -1,0 +1,116 @@
+From fbe5b51100b27d1d6423a3ef8632e4c7c7f22f4d Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 01:49:28 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: free pages: our disclosure, the
+ summit section, the events page and how we publish; the town card is centred
+ on a desktop (H3)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+At cl-6.homepage's word (2 Dec 2026, within Dinis's "both": the legal and disclosure pages, and the frozen Web Summit archive; /weather/ stays free): `free: true`, the mechanism free-pages.mjs already has (no meter loads on the page, so it is never charged, never in the reading log and never in api/v1/billing/free.json's exclusions). Files: content/about/participant.md (/about/participant.html), content/summit/index.md (/summit/), content/summit/agenda.md (/summit/agenda.html), content/summit/venue.md (/summit/venue/); newsroom/build/features/how-we-publish.mjs (/how-we-publish/, the page object); newsroom/build/features/events.mjs (/events/, the index page object only: the day pages and each event's page are not included). Not changed: /account/ and its top-up, topped-up and vault pages are the meter's own and already free of charge (the core's status is "free" for the account type: verified live, balance £5.00 unchanged, no entry) and they need the meter to show the balance, so marking them free would remove it; there is no terms or privacy page on this site. Built: the six pages and /weather/ carry the page-free meta and no meter.js, and api/v1/billing/free.json lists seven pages.
+
+Also: on a desktop the Your-town card ran from edge to edge (1,828 px at 1828) while every other section is centred at 1,200 px; one rule in front-e.css centres it at the page width from 761 px up.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css                 | 2 ++
+ content/about/participant.md               | 1 +
+ content/summit/agenda.md                   | 1 +
+ content/summit/index.md                    | 1 +
+ content/summit/venue.md                    | 1 +
+ newsroom/build/features/events.mjs         | 2 +-
+ newsroom/build/features/how-we-publish.mjs | 2 +-
+ 7 files changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index fe22d1e62..6d6edb862 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -368,3 +368,5 @@
+     html[data-design="e"] .fe > .fe-today { order: 11; } html[data-design="e"] .fe > .fe-town { order: 12; } html[data-design="e"] .fe > .fe-ev { order: 13; }
+     html[data-design="e"] .fe > .fe-figs { order: 14; } html[data-design="e"] .fe > .fe-ask { order: 15; } html[data-design="e"] .fe > .fe-else { order: 16; }
+ }
++
++@media (min-width: 761px) { .fe > .fe-town { box-sizing: border-box; max-width: calc(var(--page) - 2 * var(--gutter)); margin-left: auto; margin-right: auto; } }   /* the card ran from edge to edge on a wide screen while every other section was centred (1 Dec, measured at 1828 px) */
+diff --git a/content/about/participant.md b/content/about/participant.md
+index b253cc287..a48f7fbaa 100644
+--- a/content/about/participant.md
++++ b/content/about/participant.md
+@@ -2,6 +2,7 @@
+ title: Our disclosure
+ path: about/participant.html
+ summary: Who makes PrompTugal.news, and what interest we have in what we cover. Read this before you weigh what we say.
++free: true
+ ---
+ ## Who makes it {#who}
+ 
+diff --git a/content/summit/agenda.md b/content/summit/agenda.md
+index bf3341d17..3cdd93007 100644
+--- a/content/summit/agenda.md
++++ b/content/summit/agenda.md
+@@ -2,6 +2,7 @@
+ title: The agenda, day by day
+ path: summit/agenda.html
+ summary: Every item we know of from registration to the last day of Web Summit Lisbon 2026: Opening Night, Centre Stage, PITCH, the press conferences, Night Summit, side events and our picks, each linked to where it was read.
++free: true
+ ---
+ <!-- days:strip -->
+ 
+diff --git a/content/summit/index.md b/content/summit/index.md
+index 39766c810..c23dbf9ca 100644
+--- a/content/summit/index.md
++++ b/content/summit/index.md
+@@ -1,6 +1,7 @@
+ ---
+ title: The summit
+ summary: Web Summit Lisbon 2026 at a glance. When it is, where it is, and what happens each day.
++free: true
+ ---
+ <!-- days:strip -->
+ 
+diff --git a/content/summit/venue.md b/content/summit/venue.md
+index df4c7f8c4..571170a62 100644
+--- a/content/summit/venue.md
++++ b/content/summit/venue.md
+@@ -2,6 +2,7 @@
+ title: The venue map
+ path: summit/venue/index.html
+ summary: "The summit's buildings in Parque das Nações, from OpenStreetMap, and what our programme puts in each. No people on it."
++free: true
+ ---
+ Where the summit's buildings are in Parque das Nações, and what our programme puts in each. Shaded buildings hold sessions.
+ 
+diff --git a/newsroom/build/features/events.mjs b/newsroom/build/features/events.mjs
+index 8064056e1..df3881bc9 100644
+--- a/newsroom/build/features/events.mjs
++++ b/newsroom/build/features/events.mjs
+@@ -83,7 +83,7 @@ export function pages(ctx) {
+     const rel = 'events/index.html'
+     const pastMd = past.length ? `\n\n## Past editions {#past}\n\nWeb Summit before 2026: ${plural(past.length, 'edition')}, in Dublin until 2015 and in Lisbon since 2016, each with its source.\n\n${slotList(past.map(e => `${refLink(ctx, rel, `event:${e.id}`)}: ${ctx.DAY(e.date)} to ${ctx.DAY(e.end_date || e.date)}${YEAR(e.end_date || e.date)}${e.where ? `, ${ctx.md.cell(e.where)}` : ''}`))}` : ''
+     const index = {
+-        src: 'data/events/', rel, type: 'site', layout: 'wide', date: [...evs.map(e => day10(e.read_at))].sort().pop(),
++        src: 'data/events/', rel, type: 'site', free: true, layout: 'wide', date: [...evs.map(e => day10(e.read_at))].sort().pop(),
+         title: 'Events', summary: `Every event we know of in the week of Web Summit Lisbon 2026: the summit's official programme (${official.length}) and, apart from it, the events others run (${other.length}). By day, each with its source.`,
+         // the week first (board/briefs/2026-11-09-the-mockups-vs-the-live-site.md, sherpa@'s A1): the strip of the eight days, each
+         // linking to its day page (five things, every session, by stage), then the two lists
+diff --git a/newsroom/build/features/how-we-publish.mjs b/newsroom/build/features/how-we-publish.mjs
+index e5a61607d..a1bd9db74 100644
+--- a/newsroom/build/features/how-we-publish.mjs
++++ b/newsroom/build/features/how-we-publish.mjs
+@@ -9,7 +9,7 @@ export function pages(ctx) {
+     const { meta, body } = ctx.md.frontMatter(ctx.readText(SRC))
+     // the shell gives the page its <h1> from the title, so the file's own first heading is left out of the body
+     const md = body.replace(/^\s*# [^\n]*\n/, '')
+-    return [{ rel: REL, title: String(meta.title || 'How we publish'), summary: String(meta.summary || 'How a story becomes an article on PrompTugal.news, step by step.'), md, src: SRC, date: meta.date ? String(meta.date) : undefined, crumbs: [['about/index.html', 'About'], [null, 'How we publish']] }]
++    return [{ rel: REL, free: true, title: String(meta.title || 'How we publish'), summary: String(meta.summary || 'How a story becomes an article on PrompTugal.news, step by step.'), md, src: SRC, date: meta.date ? String(meta.date) : undefined, crumbs: [['about/index.html', 'About'], [null, 'How we publish']] }]
+ }
+ export function validate(gate) {
+     return gate.generated.has(REL) ? [] : [`how-we-publish: ${REL} was not built from ${SRC}`]
+-- 
+2.43.0
+
