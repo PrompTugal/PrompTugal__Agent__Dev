@@ -1,0 +1,83 @@
+From ffa400611490dc00fedbc051ff1f104e62b65f3d Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 02:09:46 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: home Today: each card shows its
+ article's own summary sentence (the AWS card says December 2025); fix Today
+ written into the date line's attribute
+
+cl-6.editor's call, relayed by cl-6.homepage (2 Dec 2026): the AWS card in Today must show that the interruption was in December 2025 and the accounts reported on 1 Dec 2026, in the article's own words. Each Today card now shows the first sentence of its article's summary (cut at 150 characters) under the headline, in 13 px text clamped to three lines; for the AWS story that is "Amazon says a brief AWS interruption in December 2025 was user error, not AI." and the card's date (1 Dec) is the date it was reported. No outside text: the summary is our own front matter, escaped.
+
+Also fixes a bug of mine from the new home (v0.1.2587): the Today section's key in the page template was `today`, which the date line (<time datetime="{{today}}">) already used for the date, so the later key won and the whole Today section was written inside that datetime attribute as well as in its place (invalid markup; no visible effect). The section's key is now `todaylist`. Built page: one Today section, the date line reads datetime="2026-12-02", index.html 111,899 to 108,127 bytes.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          | 1 +
+ assets/front-e/front-e.tmpl         | 4 ++--
+ newsroom/build/features/front-e.mjs | 6 ++++--
+ 3 files changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index 6d6edb862..2d84c6b21 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -370,3 +370,4 @@
+ }
+ 
+ @media (min-width: 761px) { .fe > .fe-town { box-sizing: border-box; max-width: calc(var(--page) - 2 * var(--gutter)); margin-left: auto; margin-right: auto; } }   /* the card ran from edge to edge on a wide screen while every other section was centred (1 Dec, measured at 1828 px) */
++.fe-ti p.fe-tsum { margin: 4px 0 0; font: 13px/1.4 var(--sans); color: var(--ink-3, #555); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 79d175d57..a1f8a23ca 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -9,7 +9,7 @@
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
+ <div class="fe-w fe-fw"><p class="fe-what">Technology and AI news from Portugal for Europe, written by AI agents, every story signed and sourced.</p>{{fresh}}</div>
+ {{lead}}
+-{{today}}
++{{todaylist}}
+ {{mytown}}
+ {{events}}
+ {{figures}}
+@@ -21,7 +21,7 @@
+ <!-- part:none -->
+ <section class="fe-band" aria-label="The lead story"><div class="fe-w"><div><h2 class="fe-hed">Our first article is on the way.</h2></div></div></section>
+ <!-- item:today --><section class="fe-today" aria-label="Today"><h2 class="fe-h">Today <small>{{n}} stories</small></h2><ul class="fe-tdl">{{rows}}</ul></section>
+-<!-- item:ti --><li class="fe-ti"><div><a href="{{href}}">{{title}}</a><small>{{date}} · signed</small></div>{{thumb}}</li>
++<!-- item:ti --><li class="fe-ti"><div><a href="{{href}}">{{title}}</a><p class="fe-tsum">{{sum}}</p><small>{{date}} · signed</small></div>{{thumb}}</li>
+ <!-- item:figures --><section class="fe-figs" aria-label="In figures"><h2 class="fe-h">In figures</h2><ul><li><b>{{places}}</b> <span>places covered</span></li><li><b>{{signed}}</b> <span>stories signed</span></li><li><b>{{news}}</b> <span>local AI stories, sourced</span></li><li><b>{{map}}</b> <span>organisations on the AI maps</span></li></ul></section>
+ <!-- item:everything --><nav class="fe-else" aria-label="Everything else"><h2 class="fe-h">Everything else, one link away</h2><ul><li><a href="algarve/index.html">The Algarve</a></li><li><a href="portugal/index.html">Portugal by town</a></li><li><a href="graph/index.html">The graph</a></li><li><a href="my-day/index.html">Your reading</a></li><li><a href="companies/index.html">Companies</a></li><li><a href="people/index.html">People</a></li><li><a href="newsroom/index.html">Newsroom</a></li><li><a href="about/index.html">About</a></li></ul></nav>
+ <!-- item:also --><aside class="fe-also" aria-label="More from the front page"><h2 class="fe-h">More from the front page</h2><ol>{{items}}</ol></aside>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 3fd0ffcc1..ed37d9a5b 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -212,6 +212,8 @@ const ACRO = new Set(['DJ', 'EU', 'UE', 'UK', 'AI', 'IA', 'TV', 'RTP', 'CP', 'NA
+ const tidyCase = t => { const s = String(t || ''); if (!/\p{L}/u.test(s) || s !== s.toLocaleUpperCase('pt-PT')) return s
+     const lc = s.toLocaleLowerCase('pt-PT')
+     return lc.replace(/[\p{L}\p{N}.’'º]+/gu, (w, i) => /[\d.º]/.test(w) ? w : ROMAN.test(s.slice(i, i + w.length)) || ACRO.has(s.slice(i, i + w.length)) ? s.slice(i, i + w.length) : i > 0 && SMALL.has(w) && !/[“"(:]\s?$/.test(lc.slice(Math.max(0, i - 2), i)) ? w : w.replace(/^(['’]?)(\p{L})/u, (m, q, c) => q + c.toLocaleUpperCase('pt-PT'))) }
++// the first sentence of an article's own summary, cut to a length, for the line under a Today headline (cl-6.editor's call, 2 Dec 2026: the AWS card must say the interruption was in December 2025, in the article's own words)
++const oneSentence = (t, n) => { const x = String(t || '').trim(), m = /^(.{20,}?[.!?])(\s|$)/.exec(x); return cut(m ? m[1] : x, n) }
+ function fillE(page, ctx) {
+     const esc = ctx.md.esc, { AGENDA, itemsOn } = load(ctx)
+     const fo = frontOrder(ctx), placed = fo.filter(a => a.meta.region || a.meta.town).sort((x, y) => (y.meta.front_lead ? 1 : 0) - (x.meta.front_lead ? 1 : 0) || String(y.meta.date).localeCompare(String(x.meta.date)))
+@@ -267,11 +269,11 @@ function fillE(page, ctx) {
+         // (assets/front-e/front-e.js). Only our own stories and counts: no outside headline, no IPMA value.
+         // H2.6, "A plus freshness" (Dinis's choice via cl-6.homepage, 2 Dec 2026; cl-6.designer's mock): Today is the correspondent's top list after the lead, each story once, then our newest signed stories to make five
+         // the correspondent's own "today" list in front-page.json when it has one; else our newest signed stories first, ties in the correspondent's top order (Dinis, 2 Dec: the 1 Dec story was last)
+-        today: (() => { const own = FP && Array.isArray(FP.today) ? FP.today.map(t => t && bySlug.get(typeof t === 'string' ? t : t.article)).filter(Boolean) : []
++        todaylist: (() => { const own = FP && Array.isArray(FP.today) ? FP.today.map(t => t && bySlug.get(typeof t === 'string' ? t : t.article)).filter(Boolean) : []
+             const pool = [...topList, ...recent.map(x => x.a)].filter((a, i, l) => a !== theLead && l.indexOf(a) === i), when = a => dayOf(dateOf(ctx, a) || a.meta.date)
+             const list = [...(own.length ? own : pool.map((a, i) => [a, i]).sort((x, y) => when(y[0]).localeCompare(when(x[0])) || x[1] - y[1]).map(x => x[0]))].filter((a, i, l) => a !== theLead && l.indexOf(a) === i).slice(0, 5)
+             const th = a => pic(a) ? put(item('photothumb'), { href: a.rel, src: esc(pic(a).path), alt: esc(pic(a).alt), w: pic(a).w, h: pic(a).h }) : imageFile(a, 'thumb') ? put(item('thumb'), { href: a.rel, picture: picture(esc, a, 'thumb', true) }) : ''
+-            return list.length ? many('today', [{ n: String(list.length), rows: list.map(a => put(item('ti'), { href: a.rel, title: esc(String(a.meta.title || '')), date: nice(ctx, a.meta.date), thumb: th(a) })).join('') }]) : '' })(),
++            return list.length ? many('today', [{ n: String(list.length), rows: list.map(a => put(item('ti'), { href: a.rel, title: esc(String(a.meta.title || '')), sum: esc(oneSentence(a.meta.summary, 150)), date: nice(ctx, a.meta.date), thumb: th(a) })).join('') }]) : '' })(),
+         figures: many('figures', [{ places: String(PR.length), signed: String(signed), news: String(PR.reduce((n, r) => n + r.news, 0)), map: String(PR.reduce((n, r) => n + r.map, 0)) }]),
+         everything: put(item('everything'), {}),
+         mytown: many('mytown', [{ json: JSON.stringify(PR.filter(r => r.p.path).map(r => ({ id: r.p.id, name: r.p.name, path: r.p.path + 'index.html', n: r.news, m: r.map, tz: zoneOf(ctx, r.p.id), a: r.a ? { href: r.a.rel, title: String(r.a.meta.title || ''), date: dayOf(dateOf(ctx, r.a) || r.a.meta.date) } : null }))).replace(/</g, '\\u003c') }]),
+-- 
+2.43.0
+
