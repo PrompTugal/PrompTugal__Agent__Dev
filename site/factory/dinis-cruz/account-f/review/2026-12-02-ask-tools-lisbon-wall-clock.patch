@@ -1,0 +1,138 @@
+From 8dc40f6a3a64882bfdc390fdb3be0f7082ee1682 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 17:24:51 +0000
+Subject: [PATCH] cl-6.dev: the Ask's core tools read Lisbon's wall clock, not
+ UTC (Intl, never a fixed offset); dates by the calendar; test across both
+ 2026 clock changes
+
+Agent: cl-6.dev@PrompTugal.dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
+---
+ assets/core/tools.js                      | 27 ++++++++++-----
+ newsroom/build/tests/test_lisbon_time.mjs | 40 +++++++++++++++++++++++
+ 2 files changed, 58 insertions(+), 9 deletions(-)
+ create mode 100644 newsroom/build/tests/test_lisbon_time.mjs
+
+diff --git a/assets/core/tools.js b/assets/core/tools.js
+index 1df16fa82..ec51dc752 100644
+--- a/assets/core/tools.js
++++ b/assets/core/tools.js
+@@ -5,7 +5,7 @@
+  *
+  * Results are compact on purpose (ids, labels, a few fields, the API address) so a model's context stays small.
+  * makeCoreTools(env) is pure and runs in Node (newsroom/tests/chat.test.mjs); in the page env is NRSite plus the DOM.
+- * Times are UTC; Lisbon is UTC in winter and UTC+1 in summer (the timezone field of now says so).
++ * Times are Lisbon's wall clock (UTC in winter, UTC+1 in summer), from the zone data (Intl), never a fixed offset: the agenda's times are Lisbon times.
+  */
+ (function (root, factory) {
+     const api = factory()
+@@ -44,8 +44,17 @@
+         if (typeof v === 'string' && v.length > 400) return v.slice(0, 400) + '…'
+         return v
+     }
+-    const hm = d => d.toISOString().slice(11, 16)
+-    const ymd = d => d.toISOString().slice(0, 10)
++    // Lisbon's offset from UTC, in minutes, at an instant: 0 in winter, 60 in summer. A Date moved by it and read with the UTC getters shows Lisbon's wall clock.
++    const lisbonOffset = d => {
++        const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(d)
++        const g = k => Number(p.find(x => x.type === k).value)
++        return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(d.getTime() / 60000) * 60000) / 60000)
++    }
++    const wall = d => new Date(d.getTime() + lisbonOffset(d) * 60000)
++    const hm = d => wall(d).toISOString().slice(11, 16)
++    const ymd = d => wall(d).toISOString().slice(0, 10)
++    // a calendar date plus n days, by the calendar (not by 24-hour steps, so the two clock changes cannot move it)
++    const addDays = (s, n) => new Date(Date.parse(s + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10)
+     const DAYNAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+     const dayLabel = s => { const t = new Date(s + 'T12:00:00Z'); return `${DAYNAMES[t.getUTCDay()][0].toUpperCase()}${DAYNAMES[t.getUTCDay()].slice(1)} ${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]} ${t.getUTCFullYear()}` }
+@@ -62,11 +71,11 @@
+         function resolveDate(s, today) {
+             if (!s || /^today$/i.test(s)) return ymd(today)
+             const t = String(s).trim().toLowerCase()
+-            if (t === 'tomorrow') return ymd(new Date(today.getTime() + 864e5))
+-            if (t === 'yesterday') return ymd(new Date(today.getTime() - 864e5))
++            if (t === 'tomorrow') return addDays(ymd(today), 1)
++            if (t === 'yesterday') return addDays(ymd(today), -1)
+             if (/^\d{4}-\d\d-\d\d$/.test(t)) return t
+             const di = DAYNAMES.findIndex(d => d.startsWith(t.slice(0, 3)))
+-            if (di >= 0) { for (let k = 0; k < 8; k++) { const d = new Date(today.getTime() + k * 864e5); if (d.getUTCDay() === di) return ymd(d) } }
++            if (di >= 0) { for (let k = 0; k < 8; k++) { const d = addDays(ymd(today), k); if (new Date(d + 'T12:00:00Z').getUTCDay() === di) return d } }
+             const m = /(\d{1,2})\s*(nov|november)?/.exec(t)
+             if (m) return `2026-11-${m[1].padStart(2, '0')}`
+             throw new Error(`a date as YYYY-MM-DD, today, tomorrow or a weekday, not "${s}"`)
+@@ -111,7 +120,7 @@
+             },
+             now: {
+                 level: 'read',
+-                description: 'The date and time (UTC; Lisbon is UTC in winter and UTC+1 in summer), what is on now and what is next. Use it for "today", "now" and "next".',
++                description: 'The date and time in Lisbon (the timezone field says the offset from UTC now), what is on now and what is next. Use it for "today", "now" and "next".',
+                 params: { type: 'object', properties: {} },
+                 async run() {
+                     const t = env.now(), today = ymd(t), at = hm(t)
+@@ -123,7 +132,7 @@
+                     const start = '2026-11-09', end = '2026-11-12'
+                     const status = today < start ? 'before the summit' : today > end ? 'after the summit' : `day ${Math.round((Date.parse(today) - Date.parse(start)) / 864e5) + 1} of 4 of the summit`
+                     return {
+-                        now: t.toISOString(), lisbon_time: at, date: today, day: dayLabel(today), timezone: 'times are UTC; Lisbon is UTC in winter and UTC+1 in summer',
++                        now: t.toISOString(), lisbon_time: at, date: today, day: dayLabel(today), timezone: `Lisbon time: ${lisbonOffset(t) ? 'UTC+' + lisbonOffset(t) / 60 : 'UTC'} now`,
+                         summit: { status, starts: start, ends: end, ...(today < start ? { days_to_go: Math.round((Date.parse(start) - Date.parse(today)) / 864e5) } : {}) },
+                         today_items: todayCount, on_now: on.slice(0, 8).map(item), next: next.map(e => ({ ...item(e), date: e.facets.d[0] })),
+                     }
+@@ -291,5 +300,5 @@
+         for (const [name, spec] of Object.entries(specs)) q.push(['register', name, { ...spec, owner: 'core' }])
+     }
+ 
+-    return { makeCoreTools, installInPage, parseRef, PLURAL }
++    return { makeCoreTools, installInPage, parseRef, PLURAL, lisbon: { offset: lisbonOffset, hm, ymd, addDays } }
+ })
+diff --git a/newsroom/build/tests/test_lisbon_time.mjs b/newsroom/build/tests/test_lisbon_time.mjs
+new file mode 100644
+index 000000000..c82c21f67
+--- /dev/null
++++ b/newsroom/build/tests/test_lisbon_time.mjs
+@@ -0,0 +1,40 @@
++#!/usr/bin/env node
++/* test_lisbon_time.mjs: the Ask's core tools read Lisbon's wall clock (UTC in winter, UTC+1 in summer), not UTC, across both clock changes of 2026
++ * (Sunday 29 March at 01:00 UTC, Sunday 25 October at 01:00 UTC) and at midnight in both seasons. cl-6.maestro's item of 2 Dec 2026.
++ *   node newsroom/build/tests/test_lisbon_time.mjs */
++import { createRequire } from 'node:module'
++import { fileURLToPath } from 'node:url'
++import path from 'node:path'
++const require = createRequire(import.meta.url)
++const T = require(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../assets/core/tools.js'))
++const { hm, ymd, addDays, offset } = T.lisbon
++let bad = 0
++const t = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.error(`FAIL ${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`) } }
++const at = s => new Date(s)
++// the spring clock change: 01:00 UTC on 29 March, Lisbon jumps from 01:00 to 02:00
++t('29 Mar 00:59Z', [hm(at('2026-03-29T00:59:00Z')), ymd(at('2026-03-29T00:59:00Z')), offset(at('2026-03-29T00:59:00Z'))], ['00:59', '2026-03-29', 0])
++t('29 Mar 01:00Z', [hm(at('2026-03-29T01:00:00Z')), offset(at('2026-03-29T01:00:00Z'))], ['02:00', 60])
++// the autumn clock change: 01:00 UTC on 25 October, Lisbon goes back from 02:00 to 01:00
++t('25 Oct 00:59Z', [hm(at('2026-10-25T00:59:00Z')), offset(at('2026-10-25T00:59:00Z'))], ['01:59', 60])
++t('25 Oct 01:00Z', [hm(at('2026-10-25T01:00:00Z')), offset(at('2026-10-25T01:00:00Z'))], ['01:00', 0])
++// midnight: summer's 23:30 UTC is already tomorrow in Lisbon; winter's is not
++t('summer midnight', [hm(at('2026-07-01T23:30:00Z')), ymd(at('2026-07-01T23:30:00Z'))], ['00:30', '2026-07-02'])
++t('winter midnight', [hm(at('2026-12-02T23:30:00Z')), ymd(at('2026-12-02T23:30:00Z'))], ['23:30', '2026-12-02'])
++t('the November summit moment', [hm(at('2026-11-10T11:52:00Z')), ymd(at('2026-11-10T11:52:00Z'))], ['11:52', '2026-11-10'])
++// dates by the calendar: the two clock changes (23-hour and 25-hour days) cannot move them
++t('addDays over the spring change', [addDays('2026-03-28', 1), addDays('2026-03-29', 1), addDays('2026-03-30', -1)], ['2026-03-29', '2026-03-30', '2026-03-29'])
++t('addDays over the autumn change', [addDays('2026-10-24', 1), addDays('2026-10-25', 1), addDays('2026-10-26', -1)], ['2026-10-25', '2026-10-26', '2026-10-25'])
++// the tools themselves, with no events in the index: the date they resolve and the clock they report
++const run = async (name, now, args) => {
++    const tools = T.makeCoreTools({ fetchJSON: async () => ({ docs: [] }), now: () => new Date(now), base: '' })
++    return tools[name].run(args || {})
++}
++const n1 = await run('now', '2026-07-01T23:30:00Z'); t('now in summer after 23:00Z', [n1.lisbon_time, n1.date, n1.timezone], ['00:30', '2026-07-02', 'Lisbon time: UTC+1 now'])
++const n2 = await run('now', '2026-12-02T16:50:00Z'); t('now in winter', [n2.lisbon_time, n2.date, n2.timezone], ['16:50', '2026-12-02', 'Lisbon time: UTC now'])
++t('agenda today, summer midnight', (await run('agenda', '2026-10-24T23:30:00Z', { date: 'today' })).date, '2026-10-25')
++t('agenda tomorrow over the autumn change', (await run('agenda', '2026-10-24T23:30:00Z', { date: 'tomorrow' })).date, '2026-10-26')
++t('agenda tomorrow over the spring change', (await run('agenda', '2026-03-28T23:30:00Z', { date: 'tomorrow' })).date, '2026-03-29')
++t('agenda yesterday after the spring change', (await run('agenda', '2026-03-29T12:00:00Z', { date: 'yesterday' })).date, '2026-03-28')
++t('agenda monday from Sunday 29 March', (await run('agenda', '2026-03-29T12:00:00Z', { date: 'monday' })).date, '2026-03-30')
++if (bad) { console.error(`test_lisbon_time: ${bad} failed`); process.exit(1) }
++console.log('test_lisbon_time: ok')
+-- 
+2.43.0
+
