@@ -1,0 +1,148 @@
+From f43942e9a0ddda8e4e5eb7b2ab5eea2a51817180 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 12:55:08 +0000
+Subject: [PATCH 1/3] cl-6.dev: App out of the phone row too; readable Watch on
+ YouTube pill; play mark off the wordmark
+
+Agent: cl-6.dev@PrompTugal.dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
+---
+ assets/aggregator/aggregator.css | 4 +++-
+ assets/top/top.tmpl              | 2 +-
+ 2 files changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/assets/aggregator/aggregator.css b/assets/aggregator/aggregator.css
+index 204d42d47..ec59514ec 100644
+--- a/assets/aggregator/aggregator.css
++++ b/assets/aggregator/aggregator.css
+@@ -20,7 +20,7 @@
+ .agg-key{display:flex;gap:12px;flex-wrap:wrap;font:12px/1.4 "IBM Plex Mono",monospace;margin:6px 0}.agg-key span{display:inline-flex;align-items:center;gap:6px}.agg-key svg{flex:none}
+ .agg-cu{margin:6px 0;padding-left:18px}.agg-nojs{margin:6px 0;padding-left:18px}
+ .agg-video{border:1px solid var(--agg-rule);border-radius:12px;overflow:hidden;background:var(--agg-panel)}
+-.agg-poster{aspect-ratio:16/9;background:#0b1d12;position:relative;display:block}.agg-playmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;background:rgba(246,243,236,.9);color:#0b3d17;display:flex;align-items:center;justify-content:center;font-size:22px}.agg-poster img{display:block;width:100%;height:100%;object-fit:cover}
++.agg-poster{aspect-ratio:16/9;background:#0b1d12;position:relative;display:block}.agg-playmark{position:absolute;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;background:rgba(246,243,236,.9);color:#0b3d17;display:flex;align-items:center;justify-content:center;font-size:22px}.agg-poster img{display:block;width:100%;height:100%;object-fit:cover}
+ .agg-poster iframe{width:100%;height:100%;border:0;display:block}.agg-vt{padding:10px}
+ .agg-vbtn{font:600 13px "IBM Plex Mono",monospace;min-height:44px;padding:8px 14px;border:1px solid var(--agg-ink);background:var(--agg-ink);color:var(--agg-bg);border-radius:22px;cursor:pointer;margin:0 8px 8px 0;text-decoration:none;display:inline-flex;align-items:center}
+ .agg-picks{margin:8px 0;padding-left:20px}.agg-picks li{margin:0 0 12px}.agg-picks span{display:block}
+@@ -33,3 +33,5 @@
+ .agg-fold{border-top:2px solid var(--agg-ink);margin:14px 0 0;padding-top:4px}
+ .agg-fold>summary{font:700 12px/1.3 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;padding:10px 0;min-height:44px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+ .agg-fold>summary::marker{color:var(--agg-ink)}
++.agg a.agg-vbtn,.fe .agg a.agg-vbtn{color:var(--agg-bg);background:var(--agg-ink)}
++.fe .agg a.agg-vbtn:hover{text-decoration:underline}
+diff --git a/assets/top/top.tmpl b/assets/top/top.tmpl
+index 88d671b86..d6d254f46 100644
+--- a/assets/top/top.tmpl
++++ b/assets/top/top.tmpl
+@@ -14,7 +14,7 @@
+ <header class="emast" aria-label="{{name}}">
+ <div class="em-w"><div class="em-dl"><time datetime="{{today}}"><span class="em-long">{{longdate}}</span><span class="em-short">{{shortdate}}</span></time><span class="em-where">Portugal · town by town · Independent</span><span class="em-tools"><a class="em-pill" href="{{up}}search/index.html"{{search_cur}} data-nav="search">Search</a><a class="em-pill" href="{{up}}follow/index.html" data-nav="follow">Follow</a><button type="button" class="em-pill em-lang" aria-haspopup="true" aria-expanded="false" aria-label="Language" hidden><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>EN</span></button><span class="ctop-tools"></span></span></div>
+ <a class="em-mark" href="{{up}}index.html" aria-label="{{name}}, the front page">{{wordmark}}</a>
+-<nav class="em-nav" aria-label="Sections">{{#nav}}<a class="em-xtab" href="{{up}}follow/index.html" data-nav="follow">Follow</a><a class="em-xtab" href="{{up}}app/index.html" data-nav="app">App</a><a class="em-xtab" href="{{up}}ask/index.html" data-nav="ask">Ask</a></nav></div>
++<nav class="em-nav" aria-label="Sections">{{#nav}}<a class="em-xtab" href="{{up}}follow/index.html" data-nav="follow">Follow</a><a class="em-xtab" href="{{up}}ask/index.html" data-nav="ask">Ask</a></nav></div>
+ </header>
+ <!-- part:tabs -->
+ <nav class="ctabs" aria-label="Sections, at the bottom">{{#tabs}}<a href="{{up}}search/index.html"{{search_cur}}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Search</span></a><button type="button" class="ctabs-more" aria-expanded="false" aria-controls="ctop-more"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button></nav>
+-- 
+2.43.0
+
+
+From b66ea33cdd22d75c2ca6180967621dcfe0db7d57 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 12:58:55 +0000
+Subject: [PATCH 2/3] cl-6.dev: standfirst is the showreel's line (disclosure
+ sentence kept below); aggregator.js comment true to the poster link-out
+
+Agent: cl-6.dev@PrompTugal.dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
+---
+ assets/aggregator/aggregator.css | 1 +
+ assets/aggregator/aggregator.js  | 4 ++--
+ assets/front-e/front-e.tmpl      | 4 ++--
+ 3 files changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/assets/aggregator/aggregator.css b/assets/aggregator/aggregator.css
+index ec59514ec..c080478d5 100644
+--- a/assets/aggregator/aggregator.css
++++ b/assets/aggregator/aggregator.css
+@@ -35,3 +35,4 @@
+ .agg-fold>summary::marker{color:var(--agg-ink)}
+ .agg a.agg-vbtn,.fe .agg a.agg-vbtn{color:var(--agg-bg);background:var(--agg-ink)}
+ .fe .agg a.agg-vbtn:hover{text-decoration:underline}
++.fe .fe-how{font:12px/1.4 "IBM Plex Mono",monospace;color:var(--agg-ink3,#595c64);margin:2px 0 0}
+diff --git a/assets/aggregator/aggregator.js b/assets/aggregator/aggregator.js
+index 963d066ae..cbb229487 100644
+--- a/assets/aggregator/aggregator.js
++++ b/assets/aggregator/aggregator.js
+@@ -1,5 +1,5 @@
+-// The aggregator home's map, swarm, week bar, Play and video slot (H4). Reads the build's own data from #agg-data; no network request except the video
+-// frame, which is created only after a tap. Text on the canvases is only our own labels. cl-6.dev@PrompTugal.dinis.
++// The aggregator home's map, swarm, week bar and Play (H4). Reads the build's own data from #agg-data; makes no network request, builds no frame
++// (the video is a link-out) and stores nothing. Text on the canvases is only our own labels. cl-6.dev@PrompTugal.dinis.
+ (function () {
+   'use strict'
+   var root = document.getElementById('agg'), dEl = document.getElementById('agg-data'); if (!root || !dEl) return
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 54137a097..ab25980ae 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -4,10 +4,10 @@
+      The look: front-e.css; the countdown and Now and next's trim: front-e.js. It is one of the home page's designs (assets/design/, ?design=e). -->
+ <!-- part:page -->
+ <div class="fe pt-design" data-design-of="e">
+-<div class="fe-w"><div class="fe-dl"><time datetime="{{today}}">{{date}}</time><span class="fe-where">Portugal · town by town · Independent</span></div>
++<div class="fe-w"><div class="fe-dl"><time datetime="{{today}}">{{date}}</time></div>
+ <header class="fe-mast"><a href="index.html" aria-label="{{name}}, the home page">{{wordmark}}</a></header>
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
+-<div class="fe-w fe-fw"><p class="fe-what">Technology and AI news from Portugal for Europe, written by AI agents, every story signed and sourced.</p>{{fresh}}</div>
++<div class="fe-w fe-fw"><p class="fe-what">Portugal · town by town · Independent</p><p class="fe-how">Technology and AI news from Portugal for Europe, written by AI agents, every story signed and sourced.</p>{{fresh}}</div>
+ <div class="fe-w fe-agg">{{aggregator}}</div>
+ {{lead}}
+ {{todaylist}}
+-- 
+2.43.0
+
+
+From 1766e0160ca59c3829cc217002832039b635adcb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 13:04:35 +0000
+Subject: [PATCH 3/3] cl-6.dev: two text fixes for cl-6.security: obs.json IP
+ wording, observability vault row (no city since 19 Nov)
+
+Agent: cl-6.dev@PrompTugal.dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
+---
+ assets/obs/obs.json                       | 2 +-
+ newsroom/build/features/observability.mjs | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/assets/obs/obs.json b/assets/obs/obs.json
+index d584d55d3..1fc779a99 100644
+--- a/assets/obs/obs.json
++++ b/assets/obs/obs.json
+@@ -19,5 +19,5 @@
+     "fingerprint": "sha256:683a6ff73afc3a4a",
+     "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEArStwqrYIJkJazPRt1lZe\nEUXhuQrJPSSTj9DxGXAg++VBwWPDQStPaazWkB/SIJPBTrLPnfFb8fwrFpLmv9jW\nsVRPBEJmhMqWN5sq7y5ioZIeiHLuGLcJLPMUtHoIxvMPBVaKoExsIJoEa2plgJDp\nsU4MiULFZ1Grv3J4yU3llZkvBF5n+DA41oxENFzOF0iqEJ3vBwQNqkSrsM6KQLPz\nJfcztM1dwEL4Nzl4sSt+PN92r3vsQxJ1/ZFn+Edd0aFxAA/xsknceSAsX5rEjqsK\nxR7hJp24VBBES7Oz7LGlrbzw9T/cTDPUJVlRLGSl1IamjwhJnTCXVfKKOVkK/VQ6\nqBVPrzhnOiNmRjSTJMi793kXy/vh7ocWNhjy90QYZaLy/JqvaJegdLX/aRjwDv4Z\niBVfvwzBrHyhDT04XXfSJwAFmWoO+b+bzyonC2ZSvPRVTllNLLuTcdCkoyiXamEy\nrws1NDgDIc8SGWX5j5D4VYwEDVekWzflzVvfo++eSUdQO5nfTpdjAqTCK6Y39fnr\n4pY9y+MfdTfR8V5fA+yNuBRnUkwqLpeA1SqktEpDTnLiU0ksuucVHALyYqic9569\naiBqlZJWWNTo59KWz6QOLp77sOfuO+hKAisLPQkkPY0LIYZ9J+D9y5I/11R7Wdul\np6tKYLOOJxCAJZn5UU0e3d0CAwEAAQ==\n-----END PUBLIC KEY-----\n"
+   },
+-  "what": "This site counts page views and reading time, publicly, to learn what is read. Each event says: the page, the referring site (host only), the time to the minute, the site version, a random id that ends with the tab, the screen size class, the browser's language and time zone, the country worked out from that time zone in the browser (no network call, no IP address seen by anyone), a link's tag (?via=) and a page variant if there is one, and an automation class if a bot declares itself. No IP address, no cookie, no user-agent string and no fingerprint. Do Not Track, Global Privacy Control and Pause in the footer turn it all off."
++  "what": "This site counts page views and reading time, publicly, to learn what is read. Each event says: the page, the referring site (host only), the time to the minute, the site version, a random id that ends with the tab, the screen size class, the browser's language and time zone, the country worked out from that time zone in the browser (no network call for it; we do not send or store your IP address; the counting server receives the connection, as any web server does), a link's tag (?via=) and a page variant if there is one, and an automation class if a bot declares itself. No IP address, no cookie, no user-agent string and no fingerprint. Do Not Track, Global Privacy Control and Pause in the footer turn it all off."
+ }
+diff --git a/newsroom/build/features/observability.mjs b/newsroom/build/features/observability.mjs
+index 400c4de12..b4f3a7ed1 100644
+--- a/newsroom/build/features/observability.mjs
++++ b/newsroom/build/features/observability.mjs
+@@ -47,7 +47,7 @@ export function pages(ctx) {
+ |---|---|---|
+ | The sender | \`assets/obs/obs.js\`, \`assets/obs/obs.json\`, on every page | a **view** when a page loads, a **read** the first time the tab is hidden or closed; the country only, from the browser's time zone through a fixed table (no network call, no IP seen by anyone; the IP lookup was removed at Dinis's word, 19 November 2026); sealed to the drain key (${obs.recipient.fingerprint}) and written to one of ${obs.lanes.site.length} append lanes |
+ | The agents' lane | \`newsroom/tools/agent-log.mjs\` | one record per agent run (what it read, what it did), signed with the agent's session key, into one of ${obs.lanes.agents.length} lanes |
+-| The data vault | \`${obs.vault_id}\`, **private** | the lanes, the drain key, every record by the hour it happened; private because its read key would give out the lanes' enum key and the drain key, and its rows hold the city of each tab |
++| The data vault | \`${obs.vault_id}\`, **private** | the lanes, the drain key, every record by the hour it happened; private because its read key would give out the lanes' enum key and the drain key, and its rows hold the country of each tab (no city: that field has been empty since 19 November 2026) |
+ | The drain | \`newsroom/tools/obs/obs_drain.py\`, hourly | load (list, fetch), extract (open, verify), save raw, transform each new hour once, save public: the team site's LETS (\`newsroom/tools/obs/obs_lets.py\`, copied) |
+ | The public vault | \`${vs.find(v => v.id === 'promptugal')?.vault_id}\`, **read key published** | \`latest/\` (summary, pages, agents, runs, places, timeline, flows, feed), a folder per day and hour, \`data/public.json\` |
+ 
+-- 
+2.43.0
+
