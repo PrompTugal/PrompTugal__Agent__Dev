@@ -17,9 +17,9 @@
     "pinned_in": "website newsroom/tools/place-signers.json pins cl-6.places by fingerprint (SHA256:xSUBWx9MZBhggV5fKfu8HSvSqD03ounn5o3R/6kasVA)"
   },
   "model": "sonnet",
-  "state": "waiting: London data held for the sync-places (P11c) record; London card and /london/ page wait on cl-6.homepage briefs and rights TfL ruling",
+  "state": "handing over: debrief written at the maestro's ask (sourced local news mode); min_share and the London data held; key route S15 confirmed",
   "focus": "the .net nit on lib/ws-scrub.mjs; the 'Updated' mark (waits on the correspondent's per-item updated and update_note); weather values on the home (Dinis); /summit/ (4 rows, Dinis's summit one-off card); the ontologist's later batches; then whatever the conductor, designer and rights route",
-  "updated": "2026-12-01T07:58Z",
+  "updated": "2026-12-02T03:29Z",
   "timeline": [
     {
       "at": "2026-12-01T07:58Z",
@@ -167,11 +167,11 @@
     }
   ],
   "done": [
-    "2026-12-01 21:31Z: weather-chip icon confirmed live (v0.1.2568); keys revert released in v0.1.2580 (38a54ee01, 32b68520e, fe213ee97), security post-review passed"
+    "2026-12-01 21:31Z: weather-chip icon confirmed live (v0.1.2568); keys revert released in v0.1.2580 (38a54ee01, 32b68520e, fe213ee97), security post-review passed",
+    "2026-12-02: releases v0.1.2580 to v0.1.2591 (keys revert, sections schema, /london/, home card time, H2.1 to H2.6, Today order, free pages, Today summaries, the journalist key); hand-over debrief written"
   ],
   "next": [
-    "release the London data and strikes page (london.json 9ec836638af06a7e, strikes/index.html 8eb749a23caad64a, strikes.json 4f9de2cfb0325f81) once abp or Dinis records P11c; serve strikes at /london/strikes/ in the site template",
-    "London card and /london/ Start here page on cl-6.homepage briefs",
-    "security nit: lib/ws-scrub.mjs use the matched host for .net"
-  ]
+    "successor: read the maestro brief and the Editor strategy; the held patches (min_share 0.34; London data, strikes page); the place-id to agent-key mapping; trim the unused home code"
+  ],
+  "last_debrief": "site/factory/dinis-cruz/account-f/debriefs/2026-12-02-handover.md"
 }
