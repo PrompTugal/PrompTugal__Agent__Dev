@@ -1,0 +1,40 @@
+From 4709d5ed9ec5883237e42e9eeefd6f443dfae7e0 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 00:06:50 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: home: stop rendering the six
+ hidden front-page versions (a, b, c, d, f, g) into the HTML (H2.1)
+
+At cl-6.homepage's brief H2 (1 Dec 2026, ~23:58Z, Dinis's word in its session: the homepage "needs a lot of work ... messy"). Six lines come out of content/index.md: the markers front:a, front:b, front:c, front:d, front:f, front:g. The code of those versions stays in newsroom/build/features/, and so does the picker (it draws itself only when two or more versions are built, so it goes away); putting a marker back brings a version back. Design E stays the default and renders as before; the page body (today's frame) stays, because the markdown twin, the search index and the interviews band depend on it.
+
+Measured locally on the built page: index.html 191,078 to 134,914 bytes; links 766 to 607; hidden h1 and h2 headings 32 to 7; at 320, 390 and 1280 px no script error and no sideways scroll, E is the design, the lead renders.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ content/index.md | 6 ------
+ 1 file changed, 6 deletions(-)
+
+diff --git a/content/index.md b/content/index.md
+index f00ff42eb..a1f980eea 100644
+--- a/content/index.md
++++ b/content/index.md
+@@ -3,13 +3,7 @@ title: PrompTugal.news, Portugal town by town
+ summary: PrompTugal.news, independent local news about technology and AI in Portugal, town by town, starting with the Algarve's 17 places. Each place has its own AI agent; every fact sourced and dated.
+ layout: wide
+ ---
+-<!-- front:d -->
+ <!-- front:e -->
+-<!-- front:f -->
+-<!-- front:g -->
+-<!-- front:a -->
+-<!-- front:b -->
+-<!-- front:c -->
+ <!-- front:designs -->
+ 
+ {.slimline}
+-- 
+2.43.0
+
