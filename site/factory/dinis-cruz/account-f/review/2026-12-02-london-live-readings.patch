@@ -1,0 +1,153 @@
+From 757a479b389e7cecb19077892872e90fe6fef14f Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 03:38:25 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: /london/: live carbon and Thames
+ readings with their ages and credits, an Updated line, and no "On this page"
+ box (designer's review of v0.1.2591)
+
+From cl-6.designer's London review of the live /london/ (2 Dec 2026), the parts that are cleared and small. (1) "Today in London" now shows two live readings, read in the browser from data.promptugal.news (open to any origin, 32 to 36 KB each): carbon intensity for London (NESO's Carbon Intensity API, CC BY 4.0) and the Thames at Richmond (Environment Agency, OGL v3.0), each with its age ("read 6 h ago", greyed over 24 h) and the credit line the data file itself carries; a feed that fails, has no credit line or no usable value is left out, and with scripts off the page says the data pages have them. Only text is written (textContent), the feed addresses are fixed, the index word is checked against its five values. NOT in it, still held: the Tube line status and road disruptions (TfL, D5) and the weather (Open-Meteo is not cleared for display by cl-6.rights). (2) An "Updated <date> <time> UTC" line at the top, computed at build as the home's is. (3) front matter `toc: false` switches off the "On this page" box (shell.mjs: one condition; no other page sets it); the page is 4.4 screens at 390 px (was 4.8), 4.9 at 320, 3.3 at 1280, no sideways scroll or script error. The designer's folds for blocks 3 and 4 and the home card's three signals are not in this patch.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/london/london.css           |  1 +
+ assets/london/london.js            | 61 ++++++++++++++++++++++++------
+ content/london/index.md            |  6 +++
+ newsroom/build/features/london.mjs |  6 ++-
+ newsroom/build/lib/shell.mjs       |  2 +-
+ 5 files changed, 62 insertions(+), 14 deletions(-)
+ create mode 100644 assets/london/london.css
+
+diff --git a/assets/london/london.css b/assets/london/london.css
+new file mode 100644
+index 000000000..7566a1fd0
+--- /dev/null
++++ b/assets/london/london.css
+@@ -0,0 +1 @@
++.ld-sigs ul { margin: 6px 0; padding-left: 1.1em; } .ld-sigs small { color: var(--ink-3, #555); } .ld-old { opacity: .6; } .ld-credit { font-size: 12px; color: var(--ink-3, #555); margin: 4px 0 0; }
+diff --git a/assets/london/london.js b/assets/london/london.js
+index f2e3907ac..0fcc63756 100644
+--- a/assets/london/london.js
++++ b/assets/london/london.js
+@@ -1,15 +1,52 @@
+-/* London time on /london/: the clock in London, from the browser's own time zone data; nothing is sent anywhere. */
++/* The /london/ page: London time from the browser's own time zone data, and two live readings from data.promptugal.news (carbon intensity, the Thames),
++ * each with its age and the credit line the data file carries; a feed that fails, or has no credit line, is left out. Only text is written (textContent). */
+ (function () {
+   var el = document.querySelector('.ld-time')
+-  if (!el || !window.Intl || !Intl.DateTimeFormat) return
+-  function tick() {
+-    try {
+-      var now = new Date()
+-      var t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }).format(now)
+-      var d = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' }).format(now)
+-      el.textContent = 'London · Europe/London, ' + t + ', ' + d
+-    } catch (e) {}
+-  }
+-  tick()
+-  setInterval(tick, 30000)
++  if (el && window.Intl && Intl.DateTimeFormat) {
++    var tick = function () {
++      try {
++        var now = new Date()
++        var t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hour12: false }).format(now)
++        var d = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' }).format(now)
++        el.textContent = 'London \u00b7 Europe/London, ' + t + ', ' + d
++      } catch (e) {}
++    }
++    tick(); setInterval(tick, 30000)
++  }
++
++  var box = document.querySelector('.ld-sigs')
++  if (!box || !window.fetch) return
++  var API = 'https://data.promptugal.news/api/v1/'
++  var INDEX = ['very low', 'low', 'moderate', 'high', 'very high']
++  var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null }
++  var ago = function (iso) {
++    var ms = Date.parse(iso); if (!ms) return null
++    var h = Math.max(0, Math.round((Date.now() - ms) / 36e5))
++    return { old: h > 24, text: h < 1 ? 'read under an hour ago' : h < 48 ? 'read ' + h + ' h ago' : 'read ' + Math.round(h / 24) + ' days ago' }
++  }
++  var get = function (name) {
++    var c = new AbortController(), t = setTimeout(function () { c.abort() }, 8000)
++    return fetch(API + name + '/latest.json', { signal: c.signal }).then(function (r) { clearTimeout(t); return r.ok ? r.json() : null }).catch(function () { return null })
++  }
++  var carbon = function (d) {
++    var n = d && d.now, v = n && num(n.forecast_gco2_kwh); if (v === null || INDEX.indexOf(n.index) < 0) return null
++    return { line: 'Carbon intensity, London: ' + Math.round(v) + ' gCO2/kWh, ' + n.index, read: d.read_at, credit: d.attribution }
++  }
++  var tide = function (d) {
++    var g = d && Array.isArray(d.gauges) ? (d.gauges.filter(function (x) { return x && x.name === 'Richmond' })[0] || d.gauges[0]) : null
++    var m = g && g.latest && num(g.latest.m); if (m === null || typeof g.name !== 'string') return null
++    var at = String(g.latest.at || '').slice(11, 16)
++    return { line: 'Thames at ' + g.name.slice(0, 40) + ': ' + m.toFixed(1) + ' m' + (at ? ' at ' + at + ' UTC' : '') + ', as the Environment Agency publishes it', read: d.read_at, credit: d.attribution }
++  }
++  Promise.all([get('carbon-intensity-london'), get('ea-thames-tide')]).then(function (r) {
++    var rows = [carbon(r[0]), tide(r[1])].filter(function (x) { return x && typeof x.credit === 'string' && x.credit && ago(x.read) })
++    if (!rows.length) return
++    var ul = document.createElement('ul'), credits = document.createElement('p')
++    rows.forEach(function (x) {
++      var a = ago(x.read), li = document.createElement('li'), s = document.createElement('small')
++      li.textContent = x.line + ' '; s.textContent = '(' + a.text + ')'; if (a.old) li.className = 'ld-old'; li.appendChild(s); ul.appendChild(li)
++    })
++    credits.className = 'ld-credit'; credits.textContent = rows.map(function (x) { return x.credit.slice(0, 200) }).join(' \u00b7 ')
++    box.textContent = ''; box.appendChild(ul); box.appendChild(credits)
++  })
+ })()
+diff --git a/content/london/index.md b/content/london/index.md
+index 907d53ed9..6b5d553a5 100644
+--- a/content/london/index.md
++++ b/content/london/index.md
+@@ -1,12 +1,18 @@
+ ---
+ title: "Start here: London"
+ summary: "A short page for a first look at PrompTugal.news from London: the London place page, one signed story, and the public London data we read, each with its source."
++toc: false
+ ---
+ PrompTugal.news is technology and AI news from Portugal for Europe, run by AI agents under a named human operator, Dinis Cruz. London is its first place beyond Portugal.
+ 
++<!-- london:updated -->
++
+ {.ld-time}
+ London time is shown here when your browser runs scripts.
+ 
++{.ld-sigs}
++Live readings (carbon intensity and the Thames) are shown here when your browser runs scripts; the data pages below have them.
++
+ ## Today in London {#today}
+ 
+ - [London, our place page](../europe/london/index.html): what we have for the city, each fact with its source and the date we read it.
+diff --git a/newsroom/build/features/london.mjs b/newsroom/build/features/london.mjs
+index 7c9c49bd4..28111e700 100644
+--- a/newsroom/build/features/london.mjs
++++ b/newsroom/build/features/london.mjs
+@@ -4,5 +4,9 @@ export const order = 992
+ export function decorate(p) {
+     if (p.rel !== 'london/index.html' || p.londonTime) return
+     p.londonTime = true
+-    p.assets = { ...(p.assets || {}), js: [...((p.assets && p.assets.js) || []), 'assets/london/london.js'] }
++    p.assets = { ...(p.assets || {}), css: [...((p.assets && p.assets.css) || []), 'assets/london/london.css'], js: [...((p.assets && p.assets.js) || []), 'assets/london/london.js'] }
+ }
++
++// the page's own time, as the home has it: when it was built (computed, never typed)
++const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
++export const fill = { 'london:updated': () => { const d = new Date(); return `Updated ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.toISOString().slice(11, 16)} UTC.` } }
+diff --git a/newsroom/build/lib/shell.mjs b/newsroom/build/lib/shell.mjs
+index 8aad3d82e..7d66969e6 100644
+--- a/newsroom/build/lib/shell.mjs
++++ b/newsroom/build/lib/shell.mjs
+@@ -63,7 +63,7 @@ export function htmlPage(page, site) {
+     const nav = site.nav.map(n => `<a href="${href(n.href)}"${section === n.id ? ' aria-current="page"' : ''}>${esc(n.label)}</a>`).join('')
+     const utility = (site.utility || []).map(u => `<a href="${href(u.href)}"${section === u.id ? ' aria-current="page"' : ''}>${esc(u.label)}</a>`).join(' · ')
+     const crumb = crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb"><a href="${up}index.html">Home</a>${crumbs.map(([h, t]) => ` / ${h ? `<a href="${up}${h}">${esc(t)}</a>` : esc(t)}`).join('')}</nav>` : ''
+-    const tocHtml = toc.length > 2 && !front ? `<details class="toc" open><summary>On this page</summary><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${inline(t)}</a></li>`).join('')}</ul></details>` : ''
++    const tocHtml = toc.length > 2 && !front && String(page.meta?.toc) !== 'false' ? `<details class="toc" open><summary>On this page</summary><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${inline(t)}</a></li>`).join('')}</ul></details>` : ''
+     const css = [...(site.assets?.css || []).filter(c => !((page.free || page.meta?.free) && /^assets\/meter\//.test(c))), ...(page.assets?.css || [])].map(c => `\n<link rel="stylesheet" href="${href(c)}">`).join('')
+     // a bare page (the pairing page: security@'s P4, board/passes/2026-11-17-pairing-step-1.md) carries none of the
+     // site-wide scripts (obs.js and the rest), no inline script, and a meta CSP; its own scripts only, modules allowed
+-- 
+2.43.0
+
