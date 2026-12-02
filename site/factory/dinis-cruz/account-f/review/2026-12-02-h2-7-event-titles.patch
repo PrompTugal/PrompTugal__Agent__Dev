@@ -1,0 +1,49 @@
+From f3334c163434122c707aada03ba8aa3fa5a77893 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 00:22:17 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: home events: titles the source
+ sets in capitals are shown in title case (H2.7, first part)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+At cl-6.homepage's brief H2.7 (1 Dec 2026). A title that has no lower-case letter at all is shown in title case: Portuguese joining words (de, da, em, no, ...) stay small after the first word and after an opening quote or colon, a word with a digit or a dot (1.º, 2026) is kept as it is. A title with any lower-case letter is shown exactly as the source has it. Only the letter case changes: the title, the cut points, the link, the date and the place are the cleared source's, as before (cl-6.rights' register home-events-row.md). The other H2.7 items need an owner's word and are not in this patch: the sticky bottom bar is the site's mobile tab bar (nav.ctabs, fixed, 59 px), "Credit £4.99" waits on Dinis, and the feedback box's words are not mine to change.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ newsroom/build/features/front-e.mjs | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index eeb1e2851..43e1705dc 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -203,6 +203,12 @@ function statsOf(ctx, PR, all) {
+ 
+ // a place's time zone when it is not Lisbon's (data/places/<id>/place.json), so the Your-town card can show its local time (cl-6.designer's London sprint design, 1 Dec 2026)
+ const zoneOf = (ctx, id) => { try { const z = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'data/places', id, 'place.json'), 'utf8')).timezone; return /^[A-Za-z_]+\/[A-Za-z_]+$/.test(z || '') && z !== 'Europe/Lisbon' ? z : undefined } catch { return undefined } }
++// an event title the source sets in capitals is shown in title case (cl-6.homepage's H2.7, 1 Dec 2026): only when the title has no lower-case letter; Portuguese joining words stay small
++// after the first word, and a word with a digit or a dot (1.º, 2026) is kept as it is; a title with any lower-case letter is left exactly as the source has it
++const SMALL = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'a', 'o', 'as', 'os', 'no', 'na', 'nos', 'nas', 'com', 'para', 'por', 'ao', 'à', 'às', 'ou', 'um', 'uma', 'of', 'the', 'and', 'in', 'at', 'to', 'for', 'on'])
++const tidyCase = t => { const s = String(t || ''); if (!/\p{L}/u.test(s) || s !== s.toLocaleUpperCase('pt-PT')) return s
++    const lc = s.toLocaleLowerCase('pt-PT')
++    return lc.replace(/[\p{L}\p{N}.’'º]+/gu, (w, i) => /[\d.º]/.test(w) ? w : i > 0 && SMALL.has(w) && !/[“"(:]\s?$/.test(lc.slice(Math.max(0, i - 2), i)) ? w : w.replace(/^(['’]?)(\p{L})/u, (m, q, c) => q + c.toLocaleUpperCase('pt-PT'))) }
+ function fillE(page, ctx) {
+     const esc = ctx.md.esc, { AGENDA, itemsOn } = load(ctx)
+     const fo = frontOrder(ctx), placed = fo.filter(a => a.meta.region || a.meta.town).sort((x, y) => (y.meta.front_lead ? 1 : 0) - (x.meta.front_lead ? 1 : 0) || String(y.meta.date).localeCompare(String(x.meta.date)))
+@@ -287,7 +293,7 @@ function fillE(page, ctx) {
+                 const shown = []; for (let i = 0; shown.length < 2 && per.some(l => i < l.length); i++) for (const l of per) if (l[i] && shown.length < 2) shown.push(l[i])   // one from each place in turn, so a big city does not crowd out the rest
+                 if (!shown.length) return ''
+                 const total = P.flatMap(p => Object.entries(p.starts || {})).filter(([d]) => d >= d0).reduce((a, [, c]) => a + c, 0), dd = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+-                const rows = shown.map(x => put(item('evrow'), { iso: x.d, when: dd(x.d), href: esc(x.u), title: esc(x.t), place: esc(x.w || ''), org: x.o ? many('evorg', [{ name: esc(x.o) }]) : '' })).join('')
++                const rows = shown.map(x => put(item('evrow'), { iso: x.d, when: dd(x.d), href: esc(x.u), title: esc(tidyCase(x.t)), place: esc(x.w || ''), org: x.o ? many('evorg', [{ name: esc(x.o) }]) : '' })).join('')
+                 return many('events', [{ days: `${dd(d0)} and ${dd(d1)}`, rows, more: total > shown.length ? many('evmore', [{ n: String(total - shown.length) }]) : '' }])
+             } catch { return '' }
+         })(),
+-- 
+2.43.0
+
