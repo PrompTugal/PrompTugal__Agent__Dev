@@ -1,0 +1,113 @@
+From 8d0e13dad2a4cad9c8f43d429620e72eae6cd3ea Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 16:26:39 +0000
+Subject: [PATCH] cl-6.dev: the showreel embed on tap (security's terms:
+ opaque-origin sandbox, referrer per cl-6.rights, no autoplay), gate checks
+ for the player marker and the frame
+
+Agent: cl-6.dev@PrompTugal.dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
+---
+ assets/aggregator/aggregator.css       |  3 +++
+ assets/aggregator/aggregator.js        | 16 ++++++++++++++--
+ assets/aggregator/aggregator.tmpl      |  6 +++---
+ newsroom/build/features/aggregator.mjs | 11 +++++++++--
+ newsroom/build/features/free-pages.mjs |  1 +
+ 5 files changed, 30 insertions(+), 7 deletions(-)
+
+diff --git a/assets/aggregator/aggregator.css b/assets/aggregator/aggregator.css
+index c080478d5..7e3baf5fc 100644
+--- a/assets/aggregator/aggregator.css
++++ b/assets/aggregator/aggregator.css
+@@ -36,3 +36,6 @@
+ .agg a.agg-vbtn,.fe .agg a.agg-vbtn{color:var(--agg-bg);background:var(--agg-ink)}
+ .fe .agg a.agg-vbtn:hover{text-decoration:underline}
+ .fe .fe-how{font:12px/1.4 "IBM Plex Mono",monospace;color:var(--agg-ink3,#595c64);margin:2px 0 0}
++.agg-vbtn.agg-vlink{display:inline-flex;align-items:center}
++#agg-vp .agg-poster{display:block}
++#agg-vp.agg-poster{display:block;aspect-ratio:16/9;background:#0b1d12}
+diff --git a/assets/aggregator/aggregator.js b/assets/aggregator/aggregator.js
+index cbb229487..af9bb7b27 100644
+--- a/assets/aggregator/aggregator.js
++++ b/assets/aggregator/aggregator.js
+@@ -1,5 +1,5 @@
+-// The aggregator home's map, swarm, week bar and Play (H4). Reads the build's own data from #agg-data; makes no network request, builds no frame
+-// (the video is a link-out) and stores nothing. Text on the canvases is only our own labels. cl-6.dev@PrompTugal.dinis.
++// The aggregator home's map, swarm, week bar, Play and video (H4). Reads the build's own data from #agg-data; makes no network request and stores nothing,
++// except that a tap on "Play here" makes the one frame below. Text on the canvases is only our own labels. cl-6.dev@PrompTugal.dinis.
+ (function () {
+   'use strict'
+   var root = document.getElementById('agg'), dEl = document.getElementById('agg-data'); if (!root || !dEl) return
+@@ -118,6 +118,18 @@
+   $('agg-range').oninput = function () { stop(); fresh = false; go(+this.value, 1) }
+   // the folds start closed on a phone and open on a wide screen
+   if (matchMedia('(min-width: 900px)').matches) [].forEach.call(root.querySelectorAll('details.agg-fold'), function (d) { d.open = true })
++  // the video: the poster and a link-out first, nothing requested. On a tap, one frame (cl-6.security's terms, 2 Dec): the youtube-nocookie host, a validated id, a sandbox that
++  // gives it an opaque origin of its own (no access to this page or its storage), the referrer as cl-6.rights asked, rel=0 only, and nothing else from this script: no API, no listener.
++  var vb = $('agg-vb'), vid = root.getAttribute('data-video') || ''
++  if (vb && /^[A-Za-z0-9_-]{11}$/.test(vid)) vb.onclick = function () {
++    var f = document.createElement('iframe')
++    f.src = 'https://www.youtube-nocookie.com/embed/' + vid + '?rel=0'
++    f.title = 'PrompTugal.news: Portugal, town by town (showreel)'
++    f.setAttribute('sandbox', 'allow-scripts allow-presentation'); f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
++    f.setAttribute('allow', 'encrypted-media; picture-in-picture; fullscreen'); f.setAttribute('allowfullscreen', '')
++    var p = $('agg-vp'); p.textContent = ''; p.className = 'agg-poster'; p.appendChild(f); vb.remove()
++  }
++  else if (vb) vb.remove()
+   var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { swarm(); draw() }, 120) })
+   document.addEventListener('visibilitychange', function () { if (!document.hidden) draw() })
+   stop(); ui()
+diff --git a/assets/aggregator/aggregator.tmpl b/assets/aggregator/aggregator.tmpl
+index 222d573cb..b55e84d59 100644
+--- a/assets/aggregator/aggregator.tmpl
++++ b/assets/aggregator/aggregator.tmpl
+@@ -21,9 +21,9 @@
+ <p class="agg-note">One dot per item on the day it is dated; a row per town (most items first), a column per ISO week, the week in progress starred. <b>Hatched</b> = before our sources reach that town, or no usable source yet: not a quiet week. <b>Hollow</b> = the date is a sitemap modified date, not surely the publication day. Tap a column to choose that week on the map.</p>
+ <canvas id="agg-sw" class="agg-sw" role="img" aria-label="Beeswarm: one dot per item on its day, a row per town, the last ten weeks"></canvas></details>
+ <h2>Video <span class="agg-sub">Portugal, town by town</span></h2>
+-<div class="agg-video"><a class="agg-poster" href="https://www.youtube.com/watch?v={{video}}" target="_blank" rel="noopener noreferrer"><img src="assets/aggregator/poster.jpg" width="1280" height="720" loading="lazy" alt="A frame from the showreel: a map of Portugal with glowing dots. Opens the video on YouTube."><span class="agg-playmark" aria-hidden="true">&#9654;</span></a>
+-<div class="agg-vt"><a class="agg-vbtn" href="https://www.youtube.com/watch?v={{video}}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+-<div class="agg-mono">Apresentadores e vozes feitos por IA / Presenters and voices made by AI. Nothing is requested from YouTube until you follow the link. Poster: a frame of the showreel, credit b.showreel.</div></div></div>
++<div class="agg-video" data-player="youtube-nocookie"><div id="agg-vp"><a class="agg-poster" href="https://www.youtube.com/watch?v={{video}}" target="_blank" rel="noopener noreferrer"><img src="assets/aggregator/poster.jpg" width="1280" height="720" loading="lazy" alt="A frame from the showreel: a map of Portugal with glowing dots. Opens the video on YouTube."><span class="agg-playmark" aria-hidden="true">&#9654;</span></a></div>
++<div class="agg-vt"><button id="agg-vb" class="agg-vbtn" type="button">Play here</button> <a class="agg-vbtn agg-vlink" href="https://www.youtube.com/watch?v={{video}}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
++<div class="agg-mono">Apresentadores e vozes feitos por IA / Presenters and voices made by AI. Nothing is requested from YouTube until you tap Play here or follow the link; Play here opens the video in a frame with no access to this page. Poster: a frame of the showreel, credit b.showreel.</div></div></div>
+ {{picks}}
+ {{findings}}
+ <script type="application/json" id="agg-data">{{json}}</script>
+diff --git a/newsroom/build/features/aggregator.mjs b/newsroom/build/features/aggregator.mjs
+index 82e9c2c67..e895c968b 100644
+--- a/newsroom/build/features/aggregator.mjs
++++ b/newsroom/build/features/aggregator.mjs
+@@ -94,7 +94,14 @@ export function validate(gate) {
+     for (const t of M.towns) if (!TOWN_IDS.has(t.id)) out.push('aggregator: unknown place id ' + t.id)
+     for (const p of PICKS.picks) { const h = HOST.test(p.source || '') ? p.source : '', u = h && safeUrl(p.url, h); if (!u) out.push(`aggregator: pick "${String(p.title).slice(0, 40)}" has no https link on its source host`); if (!LABEL[p.town]) out.push('aggregator: pick with an unknown place ' + p.town) }
+     const home = gate.text('index.html')
+-    if (/<iframe\b/i.test(home)) out.push('aggregator: the home carries an iframe (cl-6.security, 2 Dec: no embed on the metered home; a link-out only)')
+-    if (/iframe|youtube-nocookie/i.test(fs.readFileSync(new URL('../../../assets/aggregator/aggregator.js', import.meta.url), 'utf8'))) out.push('aggregator: assets/aggregator/aggregator.js builds a frame; the home links out to YouTube, it does not embed')
++    if (/<iframe\b/i.test(home)) out.push('aggregator: the home carries an iframe in its HTML (the one frame is made on a tap, by the page script)')
++    if (!/data-player="youtube-nocookie"/.test(home) || !/<meta name="page-free"/.test(home)) out.push('aggregator: the home must carry the data-player marker and be a never-charged page (cl-6.security, 2 Dec)')
++    // the page script's one frame: exactly the terms cl-6.security set (12:40Z): a constant host, a validated id, an opaque origin, no autoplay, no API, no listener
++    const js = fs.readFileSync(new URL('../../../assets/aggregator/aggregator.js', import.meta.url), 'utf8')
++    const once = (re, what) => { if ((js.match(re) || []).length !== 1) out.push(`aggregator.js: ${what} must appear exactly once`) }
++    once(/createElement\('iframe'\)/g, "the frame (createElement('iframe'))"); once(/https:\/\/www\.youtube-nocookie\.com\/embed\/' \+ vid \+ '\?rel=0'/g, 'the embed URL (youtube-nocookie, id, rel=0 only)')
++    once(/setAttribute\('sandbox', 'allow-scripts allow-presentation'\)/g, "sandbox 'allow-scripts allow-presentation'"); once(/setAttribute\('referrerpolicy', 'strict-origin-when-cross-origin'\)/g, 'the referrer policy')
++    once(/setAttribute\('allow', 'encrypted-media; picture-in-picture; fullscreen'\)/g, 'the allow list'); once(/\^\[A-Za-z0-9_-\]\{11\}\$/g, 'the id check')
++    for (const bad of ['allow-same-origin', 'allow-popups', 'allow-top-navigation', 'autoplay', 'postMessage', 'iframe_api', "addEventListener('message'", 'onmessage', 'localStorage', 'sessionStorage', 'document.cookie', 'fetch(', 'XMLHttpRequest']) if (js.includes(bad)) out.push(`aggregator.js must not contain ${bad}`)
+     return out
+ }
+diff --git a/newsroom/build/features/free-pages.mjs b/newsroom/build/features/free-pages.mjs
+index a7ea6a296..b32f91bbf 100644
+--- a/newsroom/build/features/free-pages.mjs
++++ b/newsroom/build/features/free-pages.mjs
+@@ -20,6 +20,7 @@ export function validate(gate) {
+     for (const f of gate.generated) {
+         if (!f.endsWith('.html')) continue
+         const t = gate.text(f), free = /<meta name="page-free"/.test(t), metered = /src="[^"]*assets\/meter\/meter\.js"/.test(t)
++        if (/data-player="youtube/.test(t) && !free) out.push(`${f}: a YouTube player marker (data-player) on a page that is not free (cl-6.security, 2 Dec)`)
+         if (YT.test(t) && !free) out.push(`${f}: a YouTube player on a page that is not free (set free: true; YouTube's terms forbid charging to watch it)`)
+         if (free && metered) out.push(`${f}: marked free but still loads the meter`)
+         if (YT.test(t) && /<iframe\b[^>]*\bsrc="https?:\/\/(www\.)?youtube\.com\/embed/i.test(t)) out.push(`${f}: a YouTube player from youtube.com: use youtube-nocookie.com (rights@'s C3)`)
+-- 
+2.43.0
+
