@@ -1,0 +1,178 @@
+From 6a0da3046d7991d04c09a06ce194909257706e41 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 00:34:34 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: home H2.6, "A plus freshness":
+ masthead and one line, lead, Today, Your town, What's on, figures, Ask,
+ Everything else
+
+Dinis chose "A plus freshness" in cl-6.homepage's session (2 Dec 2026); cl-6.designer's mock (chosen-a-plus-freshness.html, Agent__Designer 047bb1e). Design E's page template (assets/front-e/front-e.tmpl) is recomposed in place, in this order: the masthead with its one line (technology and AI news from Portugal for Europe, written by AI agents, every story signed and sourced) and the freshness line with the Weather chip; the lead, its picture at most 210 px high; Today (the correspondent's top list after the lead, topped up by our newest signed stories to five, each once, with 96 px thumbnails); Your town (one card, always shown: with no town chosen it says what it is for and offers "Choose a town", no named-town buttons); What's on (three events); In figures (places covered, stories signed, local AI stories sourced, organisations on the AI maps, each labelled); Ask; Everything else, one link away (eight links). Out of the page: the running-story chips, Latest, the Now line and explainer, the Portugal map and Algarve grid, National and international (the briefing), the second figures bands and the companies bars, the interviews band (it stays in the page body). Nothing is deleted from the site. Phone order is set by explicit order values; the new classes (fe-today, fe-tdl, fe-ti, fe-figs, fe-else) do not reuse any existing rule.
+
+Measured locally at 390 px: page height 4,305 px (live 9,292 px); at 320 px 4,693 px; at 1280 px 3,203 px; no sideways scroll and no script error at 320, 390 and 1280 px; index.html 110,550 bytes (live about 191,000).
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/front-e/front-e.css          | 23 +++++++++++++++++++++++
+ assets/front-e/front-e.js           |  6 +++---
+ assets/front-e/front-e.tmpl         | 22 ++++++++++------------
+ newsroom/build/features/front-e.mjs |  8 +++++++-
+ newsroom/build/features/running.mjs |  3 +++
+ 5 files changed, 46 insertions(+), 16 deletions(-)
+
+diff --git a/assets/front-e/front-e.css b/assets/front-e/front-e.css
+index 7edcb281a..fe22d1e62 100644
+--- a/assets/front-e/front-e.css
++++ b/assets/front-e/front-e.css
+@@ -345,3 +345,26 @@
+     .fe-wchip::after { content: ''; position: absolute; inset: -11px -6px; }   /* the 44 px tap target around a smaller pill */
+ }
+ @media (max-width: 340px) { .fe-upd { display: none; } }
++
++/* H2.6, "A plus freshness" (cl-6.designer's mock of 2 Dec 2026): the one line under the masthead, Today, the figures and "Everything else" */
++.fe-what { margin: 8px 0 4px; font: 15px/1.4 var(--sans); color: var(--ink-3, #555); }
++.fe-today, .fe-figs, .fe-else { max-width: var(--page); margin-left: auto; margin-right: auto; padding: 4px var(--gutter) 6px; box-sizing: border-box; }
++.fe-today > .fe-h small { font-weight: 400; }
++.fe-tdl, .fe-figs ul, .fe-else ul { list-style: none; margin: 0; padding: 0; }
++.fe-ti { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--hair); }
++.fe-ti a { display: block; font: 600 17px/1.3 var(--serif); color: var(--ink); text-decoration: none; }
++.fe-ti small { display: block; margin-top: 4px; font: 12px var(--mono); color: var(--ink-3, #555); }
++.fe-ti .fe-thumb { flex: 0 0 96px; width: 96px; }
++.fe-ti .fe-thumb img { width: 96px; height: 72px; object-fit: cover; }
++.fe-ti .fe-thumb span { display: none; }
++.fe-figs ul, .fe-else ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
++.fe-figs li { border: 1px solid var(--rule); background: var(--panel); padding: 10px; font: 12px/1.3 var(--sans); color: var(--ink-3, #555); }
++.fe-figs b { display: block; font: 600 22px var(--mono); color: var(--ink); }
++.fe-else a { display: block; box-sizing: border-box; min-height: 44px; padding: 12px 10px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); text-decoration: none; font: 600 13px var(--mono); }
++.fe-town .fe-town-b { min-height: 44px; }
++.fe-band figure img, .fe-band .fe-photo img { max-height: 210px; object-fit: cover; }   /* the lead's picture is at most 210 px high, so the first screen holds the lead (H2.6) */
++@media (min-width: 761px) { .fe-figs ul, .fe-else ul { grid-template-columns: repeat(4, 1fr); } }
++@media (max-width: 760px) {
++    html[data-design="e"] .fe > .fe-today { order: 11; } html[data-design="e"] .fe > .fe-town { order: 12; } html[data-design="e"] .fe > .fe-ev { order: 13; }
++    html[data-design="e"] .fe > .fe-figs { order: 14; } html[data-design="e"] .fe > .fe-ask { order: 15; } html[data-design="e"] .fe > .fe-else { order: 16; }
++}
+diff --git a/assets/front-e/front-e.js b/assets/front-e/front-e.js
+index d6b8bea29..322fd0654 100644
+--- a/assets/front-e/front-e.js
++++ b/assets/front-e/front-e.js
+@@ -73,8 +73,8 @@
+             else { ctl.appendChild(el('span', 'fe-tl', T('label'))); ctl.appendChild(el('span', 'fe-ts', T('short'))) }   // "Your town", or "Town" where the masthead row is tight
+             ctl.hidden = false
+             if (trow) { trow.textContent = mine ? mine.name : T('choose'); trow.hidden = false }
+-            body.textContent = ''; box.hidden = !mine
+-            if (!mine) return
++            body.textContent = ''; box.hidden = false
++            if (!mine) { body.appendChild(el('h2', 'fe-town-h', T('label'))); body.appendChild(el('p', 'fe-town-s', T('hint'))); body.appendChild(btn(T('pick'), chooser)); return }   // no town chosen: the card says what it is for and offers the chooser, nothing else (H2.6)
+             body.appendChild(el('h2', 'fe-town-h', T('label') + ': ' + mine.name))
+             var p = el('p', 'fe-town-s')
+             if (mine.a) { p.appendChild(document.createTextNode(T('newest') + ': ')); var a = el('a', null, mine.a.title); a.href = mine.a.href; p.appendChild(a); p.appendChild(document.createTextNode(' \u00b7 ' + fmt(mine.a.date))) } else p.textContent = T('none').replace('{name}', mine.name)
+@@ -101,5 +101,5 @@
+         if (!band || !lead || lead.parentNode.querySelector(':scope > .fe-iv')) return
+         var box = document.createElement('section'); box.className = 'fe-iv fe-w'; box.appendChild(band); lead.parentNode.insertBefore(box, lead.nextSibling)
+     }
+-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ready(); interviews(); fresh(); town(); morning(); more() }); else { ready(); interviews(); fresh(); town(); morning(); more() }
++    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { ready(); fresh(); town(); morning(); more() }); else { ready(); fresh(); town(); morning(); more() }
+ })()
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 0acab47a6..79d175d57 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -7,25 +7,23 @@
+ <div class="fe-w"><div class="fe-dl"><time datetime="{{today}}">{{date}}</time><span class="fe-where">Portugal · town by town · Independent</span></div>
+ <header class="fe-mast"><a href="index.html" aria-label="{{name}}, the home page">{{wordmark}}</a></header>
+ <nav class="fe-nav" aria-label="Sections">{{#nav}}</nav></div>
+-<div class="fe-w fe-fw">{{fresh}}{{running}}</div>
++<div class="fe-w fe-fw"><p class="fe-what">Technology and AI news from Portugal for Europe, written by AI agents, every story signed and sourced.</p>{{fresh}}</div>
+ {{lead}}
++{{today}}
+ {{mytown}}
+-{{latest}}
+ {{events}}
+-<div class="fe-w">{{nowline}}{{explainer}}</div>
+-<section class="fe-w fe-ptb" aria-label="Portugal, town by town"><div class="fe-ptb-map"><h2 class="fe-h">Portugal, town by town</h2>{{ptmap}}{{ptmap_alg}}<p class="fe-ptk">{{ptk}} <small class="fe-ptn">The number by a place is its stories.</small></p></div><div class="fe-pl">{{regions}}<section class="fe-reading" data-reading data-title="Your reading" data-note="Made in this browser from the pages you read. It is not sent anywhere." data-empty="Your map fills as you read." data-count="{p} pages, {t} topics, {l} places" data-open="Open the full graph" data-clear="Clear my reading" aria-label="Your reading"></section><h2 class="fe-h">The Algarve</h2><p class="fe-pli">{{places_intro}}</p><p class="fe-ord">Newest local news first · <span class="fe-nd">{{places_shown}}</span><span class="fe-np">{{places_shown_phone}}</span> of {{places_total}} towns</p><ul>{{#places}}</ul><p class="fe-more fe-pall"><a href="algarve/index.html">{{places_all}} <span aria-hidden="true">→</span></a></p><p class="fe-more"><a href="algarve/index.html">The Algarve</a> · <a href="portugal/index.html">Portugal</a> · <a href="api/swagger/index.html">The API</a></p></div></section>
+-<div class="fe-w fe-colsw"><div class="fe-cols">
+-<section class="fe-brf"><h2 class="fe-h">National and international</h2><ol>{{#briefing}}</ol></section>
+-<section class="fe-stories"><h2 class="fe-h">{{stories_h}}</h2>{{#stories}}</section>
+-<section class="fe-nx"><div class="fe-stats"><p class="fe-rh"><b>By the numbers</b><span>from the place files</span></p><ul>{{#stats}}</ul><details class="fe-allfig" open><summary>All {{nstats}} figures</summary><ul>{{#stats_more}}</ul></details></div><div class="fe-radar"><p class="fe-rh"><b>The companies we follow</b><span>by field</span></p>{{#radar}}<p class="fe-more"><a href="companies/index.html">All companies, by field</a> · <a href="summit/index.html">Web Summit 2026, the archive</a></p></div></section>
+-</div></div>
+-<section class="fe-nums" aria-label="In numbers"><div class="fe-w">{{#nums}}</div></section>
++{{figures}}
+ <div class="fe-w fe-ask"><form class="fe-pb" role="search" action="search/index.html" method="get"><span class="fe-pr" aria-hidden="true">&gt;_</span><input name="q" type="search" placeholder="Ask PrompTugal anything" aria-label="Ask PrompTugal"><button type="submit">Ask</button></form><p class="fe-pcs">{{#asks}}</p></div>
++{{everything}}
+ </div>
+ <!-- part:lead -->
+ <section class="fe-band" aria-label="The lead story"><div class="fe-w"><div><p class="fe-kk">{{kicker}}</p><h2 class="fe-hed"><a href="{{href}}">{{headline}}</a></h2>{{live}}<p class="fe-dek">{{dek}}</p>{{programme}}{{developments}}<p class="fe-lmore"><a href="{{href}}">Read the full story <span aria-hidden="true">→</span></a></p>{{storm}}<p class="fe-by">{{byline}} · {{minutes}} min read</p>{{pill}}</div>{{figure}}</div></section>
+ <!-- part:none -->
+ <section class="fe-band" aria-label="The lead story"><div class="fe-w"><div><h2 class="fe-hed">Our first article is on the way.</h2></div></div></section>
++<!-- item:today --><section class="fe-today" aria-label="Today"><h2 class="fe-h">Today <small>{{n}} stories</small></h2><ul class="fe-tdl">{{rows}}</ul></section>
++<!-- item:ti --><li class="fe-ti"><div><a href="{{href}}">{{title}}</a><small>{{date}} · signed</small></div>{{thumb}}</li>
++<!-- item:figures --><section class="fe-figs" aria-label="In figures"><h2 class="fe-h">In figures</h2><ul><li><b>{{places}}</b> <span>places covered</span></li><li><b>{{signed}}</b> <span>stories signed</span></li><li><b>{{news}}</b> <span>local AI stories, sourced</span></li><li><b>{{map}}</b> <span>organisations on the AI maps</span></li></ul></section>
++<!-- item:everything --><nav class="fe-else" aria-label="Everything else"><h2 class="fe-h">Everything else, one link away</h2><ul><li><a href="algarve/index.html">The Algarve</a></li><li><a href="portugal/index.html">Portugal by town</a></li><li><a href="graph/index.html">The graph</a></li><li><a href="my-day/index.html">Your reading</a></li><li><a href="companies/index.html">Companies</a></li><li><a href="people/index.html">People</a></li><li><a href="newsroom/index.html">Newsroom</a></li><li><a href="about/index.html">About</a></li></ul></nav>
+ <!-- item:also --><aside class="fe-also" aria-label="More from the front page"><h2 class="fe-h">More from the front page</h2><ol>{{items}}</ol></aside>
+ <!-- item:alsoi --><li><a href="{{href}}">{{title}}</a>{{date}}</li>
+ <!-- item:programme --><p class="fe-lpg"><b>{{label}}</b> {{text}}{{src}}</p>
+@@ -62,7 +60,7 @@
+ <!-- item:fresh --><p class="fe-fresh"><span class="fe-ft"><b class="fe-upd">Updated</b> {{upd}}{{notes}}</span>{{chip}}</p>
+ <!-- item:freshnote --> · {{text}} {{date}}
+ <!-- item:wchip --><a class="fe-wchip{{old}}" href="weather/index.html" aria-label="Weather" title="Weather warnings, read {{when}}"><svg class="fe-wi" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9.5 4.25 4.25 0 0 1 17.5 18z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="fe-wt">Weather</span></a>
+-<!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-short="Town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="Nothing from us yet for {name}." data-newest="Newest story" data-open="Open {name}" data-count="{n} local items from other outlets and {m} on the AI map." data-clock="{name} &#183; {zone}, {time}" data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
++<!-- item:mytown --><section class="fe-town" hidden data-choose="Your town: choose" data-label="Your town" data-short="Town" data-change="Change" data-clear="Forget my town" data-search="Search a town" data-none="Nothing from us yet for {name}." data-newest="Newest story" data-open="Open {name}" data-count="{n} local items from other outlets and {m} on the AI map." data-clock="{name} &#183; {zone}, {time}" data-pick="Choose a town" data-hint="Choose a town once; it is kept only in this browser." data-note="Kept only in this browser. It is not sent anywhere." aria-label="Your town"><script type="application/json" class="fe-town-data">{{json}}</script><div class="fe-town-body"></div></section>
+ <!-- item:running --><ul class="fe-sig fe-run" aria-label="Running stories">{{chips}}</ul>
+ <!-- item:runcnt --> <small>{{n}}</small>
+ <!-- item:runchip --><li class="fe-chip"><a href="{{href}}">{{name}}{{cnt}}</a></li>
+@@ -72,7 +70,7 @@
+ <!-- item:louth --><li class="fe-lr fe-lo"><a href="{{href}}" target="_blank" rel="noopener">{{title}}</a> <small>{{outlet}} · <time datetime="{{iso}}">{{when}}</time></small></li>
+ <!-- item:litem -->, 1 new item
+ <!-- item:litems -->, {{n}} new items
+-<!-- item:events --><section class="fe-w fe-lt fe-ev" aria-label="Events"><h2 class="fe-h">Events on {{days}}</h2><ul class="fe-lts">{{rows}}</ul>{{more}}</section>
++<!-- item:events --><section class="fe-w fe-lt fe-ev" aria-label="Events"><h2 class="fe-h">What’s on</h2><ul class="fe-lts">{{rows}}</ul>{{more}}</section>
+ <!-- item:evrow --><li class="fe-lr"><time class="fe-dt" datetime="{{iso}}">{{when}}</time> <a href="{{href}}" target="_blank" rel="noopener">{{title}}</a> <small>{{place}}{{org}}</small></li>
+ <!-- item:evorg --> · {{name}}
+ <!-- item:evmore --><p class="fe-evm"><a href="https://events.promptugal.news/" target="_blank" rel="noopener">{{n}} more events coming up in the Algarve and Lisbon</a></p>
+diff --git a/newsroom/build/features/front-e.mjs b/newsroom/build/features/front-e.mjs
+index 541cd0fa2..252f0e764 100644
+--- a/newsroom/build/features/front-e.mjs
++++ b/newsroom/build/features/front-e.mjs
+@@ -256,6 +256,12 @@ function fillE(page, ctx) {
+         // the freshness line (cl-6.designer's homepage review, item 2): when the page was set, and by dates, never "today", which goes stale in a built page
+         // "Your town" (homepage review item 4): every place with a page, its newest signed story of ours and its counts, as inert JSON; the choice is made in the browser and kept there
+         // (assets/front-e/front-e.js). Only our own stories and counts: no outside headline, no IPMA value.
++        // H2.6, "A plus freshness" (Dinis's choice via cl-6.homepage, 2 Dec 2026; cl-6.designer's mock): Today is the correspondent's top list after the lead, each story once, then our newest signed stories to make five
++        today: (() => { const list = [...topList, ...recent.map(x => x.a)].filter((a, i, l) => a !== theLead && l.indexOf(a) === i).slice(0, 5)
++            const th = a => pic(a) ? put(item('photothumb'), { href: a.rel, src: esc(pic(a).path), alt: esc(pic(a).alt), w: pic(a).w, h: pic(a).h }) : imageFile(a, 'thumb') ? put(item('thumb'), { href: a.rel, picture: picture(esc, a, 'thumb', true) }) : ''
++            return list.length ? many('today', [{ n: String(list.length), rows: list.map(a => put(item('ti'), { href: a.rel, title: esc(String(a.meta.title || '')), date: nice(ctx, a.meta.date), thumb: th(a) })).join('') }]) : '' })(),
++        figures: many('figures', [{ places: String(PR.length), signed: String(signed), news: String(PR.reduce((n, r) => n + r.news, 0)), map: String(PR.reduce((n, r) => n + r.map, 0)) }]),
++        everything: put(item('everything'), {}),
+         mytown: many('mytown', [{ json: JSON.stringify(PR.filter(r => r.p.path).map(r => ({ id: r.p.id, name: r.p.name, path: r.p.path + 'index.html', n: r.news, m: r.map, tz: zoneOf(ctx, r.p.id), a: r.a ? { href: r.a.rel, title: String(r.a.meta.title || ''), date: dayOf(dateOf(ctx, r.a) || r.a.meta.date) } : null }))).replace(/</g, '\\u003c') }]),
+         // the Running stories strip (homepage review item 11): the correspondent's front-page.json "running" (a name and the slugs on it, set by them, never inferred);
+         // a slug that is not a published article is skipped (frontOrder leaves out withdrawn articles and "Withdrawn" stubs), a set with none is dropped, at most five
+@@ -277,7 +283,7 @@ function fillE(page, ctx) {
+             try {
+                 const E = JSON.parse(fs.readFileSync(path.join(ctx.ROOT, 'assets/events/count.json'), 'utf8')), P = Object.values(E.places || {}).filter(p => p.read_at && Date.now() - Date.parse(p.read_at) < 48 * 36e5)
+                 const d0 = dayOf(ctx.TODAY), d1 = plusDays(ctx.TODAY, 1), per = P.map(p => (p.points || []).filter(x => (x.d === d0 || x.d === d1) && /^https:\/\//.test(x.u || '')).sort((a, b) => a.d.localeCompare(b.d) || a.t.localeCompare(b.t)))
+-                const shown = []; for (let i = 0; shown.length < 2 && per.some(l => i < l.length); i++) for (const l of per) if (l[i] && shown.length < 2) shown.push(l[i])   // one from each place in turn, so a big city does not crowd out the rest
++                const shown = []; for (let i = 0; shown.length < 3 && per.some(l => i < l.length); i++) for (const l of per) if (l[i] && shown.length < 3) shown.push(l[i])   // one from each place in turn, so a big city does not crowd out the rest
+                 if (!shown.length) return ''
+                 const total = P.flatMap(p => Object.entries(p.starts || {})).filter(([d]) => d >= d0).reduce((a, [, c]) => a + c, 0), dd = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+                 const rows = shown.map(x => put(item('evrow'), { iso: x.d, when: dd(x.d), href: esc(x.u), title: esc(x.t), place: esc(x.w || ''), org: x.o ? many('evorg', [{ name: esc(x.o) }]) : '' })).join('')
+diff --git a/newsroom/build/features/running.mjs b/newsroom/build/features/running.mjs
+index 97724a668..519202482 100644
+--- a/newsroom/build/features/running.mjs
++++ b/newsroom/build/features/running.mjs
+@@ -27,8 +27,11 @@ export function runningSets(ctx) {
+     return out
+ }
+ 
++// the list pages are linked only from the home's running-story chips; with the chips off the home (H2.6, "A plus freshness", 2 Dec 2026) a page would be an orphan, so none is built; set this to true when the chips return
++export const CHIPS_ON_HOME = false
+ const clean = t => String(t || '').replace(/[\[\]]/g, '')
+ export function pages(ctx) {
++    if (!CHIPS_ON_HOME) return []
+     return runningSets(ctx).filter(s => s.arts.length > 1).map(s => {
+         const rel = `running/${s.slug}/index.html`
+         return { rel, type: 'site', section: 'news', title: `${s.name}: ${s.arts.length} stories`, summary: `Our stories on ${s.name}, newest first.`, crumbs: [],
+-- 
+2.43.0
+
