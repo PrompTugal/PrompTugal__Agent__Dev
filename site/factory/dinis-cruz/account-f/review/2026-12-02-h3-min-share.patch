@@ -1,0 +1,106 @@
+From 4f6b21e8e9200a0332e29fb1d8da9dfebf209884 Mon Sep 17 00:00:00 2001
+From: "cl-6.dev@PrompTugal.dinis" <noreply@anthropic.com>
+Date: Wed, 2 Dec 2026 01:44:14 +0000
+Subject: [PATCH] cl-6.dev@PrompTugal.dinis: reading meter: charge by the share
+ read, never under a third (min_share 0.34), so the chip falls as a page is
+ read (H3)
+
+Dinis chose option (a) in cl-6.homepage's session (2 Dec 2026): "the credit should go down as the visitor sees more of the page". The live config had min_share 1 (since 17 Nov: a page charged its whole price on opening), so the share the reader read changed nothing and the chip never fell while reading. data/billing/prices.json: min_share 1 to 0.34; base prices, the 1p floor and the rating rules are untouched. The core (sg-meter v1.5.0, vendored unedited) already charges price x max(share read, min_share), the share in steps of 5%. Effect: a 3p article costs 1.0p on opening, about 2.1p at 70% read, 3p when read to the end; a 2p page 0.7p, 1.4p, 2p; a 1p page 0.3p, 0.7p, 1p; the chip (whole pence) falls as the share grows. The words that stated the old rule change with it: prices.json (formula, rules), the account page and the billing page ("never less than a third", was "a tenth", which the old number did not match either). meter.js comments only. test_meter.mjs reads the config and passes; tests/test_billing_browser.mjs still expects a tenth and a lower-case "credit" in the chip, as it did before this change, and is not run by the gate.
+
+Agent: cl-6.dev@PrompTugal.dinis
+Issue: WS-14
+For: Dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJKEPqF3pNfbncgHqvy
+---
+ assets/meter/meter.js               | 4 ++--
+ data/billing/prices.json            | 6 +++---
+ newsroom/build/features/account.mjs | 2 +-
+ newsroom/build/features/billing.mjs | 4 ++--
+ 4 files changed, 8 insertions(+), 8 deletions(-)
+
+diff --git a/assets/meter/meter.js b/assets/meter/meter.js
+index 4e9f2c4ce..34294505c 100644
+--- a/assets/meter/meter.js
++++ b/assets/meter/meter.js
+@@ -6,7 +6,7 @@
+  *      with this site's storage key, and opens this page on it: the page's kind is its <meta name="page-type">, and,
+  *      for a type that decays, its freshness tier from <meta name="page-date"> (fresh, new, current, archive);
+  *   3. measures the share of the page READ (a block of text counts once it has been on screen long enough to read it)
+- *      and charges that share of the price, never less than a tenth (meter.reach, which only grows);
++ *      and charges that share of the price, never less than minDepth, a third since 2 Dec 2026 (meter.reach, which only grows);
+  *   4. draws, in the designer's classes: the balance chip (.tool.meter) in #nr-tools, the line at the foot of the page
+  *      (.meter-line) with the rating and "do not charge me", and the account, top-up and topped-up views on their pages.
+  *
+@@ -415,7 +415,7 @@
+         api.meter = m
+         var k = kindOf(cfg)
+         m.open({ kind: k.kind, date: meta('page-date'), topics: [k.type], title: (document.querySelector('main h1') || {}).textContent || document.title })
+-        if (m.status === 'reading') m.reach(0)                       // opening a page costs the minimum, a tenth
++        if (m.status === 'reading') m.reach(0)                       // opening a page costs the minimum, minDepth of its price
+         var paint = function () {
+             chip(m)
+             footLine(m, k)
+diff --git a/data/billing/prices.json b/data/billing/prices.json
+index 5726b2593..bd0c3ae45 100644
+--- a/data/billing/prices.json
++++ b/data/billing/prices.json
+@@ -6,9 +6,9 @@
+   "symbol": "£",
+   "currency": "GBP",
+   "floor": 1,
+-  "min_share": 1,
++  "min_share": 0.34,
+   "new_days": 7,
+-  "formula": "price = max(floor, round(base[type] x freshness[tier])): at least 1p a page, 2p for pages assembled from several sources, 3p for a signed article (Dinis, 17 November 2026: 'a minimum should be 1p per thing ... some of the things might be 2 or 3p'); counted once per page per session, whatever share is read, times the reader's usefulness rating (1 free, 3 the price, 5 double)",
++  "formula": "price = max(floor, round(base[type] x freshness[tier])): at least 1p a page, 2p for pages assembled from several sources, 3p for a signed article (Dinis, 17 November 2026: 'a minimum should be 1p per thing ... some of the things might be 2 or 3p'); counted once per page per session, as the share of the page read (never less than a third of the price, so a fully read page costs at least 1p), times the reader's usefulness rating (1 free, 3 the price, 5 double)",
+   "reference_types": [
+     {
+       "type": "article",
+@@ -206,7 +206,7 @@
+     "Every content page is metered. The only unmetered pages are the meter's own: your account, top up, topped up and your vault.",
+     "The price depends on two things only: what kind of page it is, and how fresh it is. Not on who is reading, not on demand, not on the topic.",
+     "Fresh costs more and the price halves into the archive, never to zero. Reference pages and the site's account of itself do not decay and stay at the floor.",
+-    "A page costs its price, at least 1p, once per page per browser session; rating it re-prices it from free to double.",
++    "A page costs its price times the share you read, never less than a third of it, once per page per browser session; a fully read page costs at least 1p; rating it re-prices it from free to double.",
+     "Nothing is ever blocked. The balance can go below zero, and a reader can decline to pay for a page and say why.",
+     "Everything is kept in your browser. Nothing is sent anywhere unless you choose: a top-up (on Stripe's own page) or your vault.",
+     "This table is published here and the meter is generated from the same data file, so the page and the meter cannot disagree."
+diff --git a/newsroom/build/features/account.mjs b/newsroom/build/features/account.mjs
+index 818c59db8..87daf6955 100644
+--- a/newsroom/build/features/account.mjs
++++ b/newsroom/build/features/account.mjs
+@@ -44,7 +44,7 @@ export function pages(ctx) {
+             '',
+             `- **You start with ${start}** of credit in this browser.`,
+             `- **It is credit, not a bill.** It is kept in your browser and nowhere else: no account, no cookie, no server. Nothing is taken from you; a top-up is only ever a payment you choose.`,
+-            `- **What you read is counted.** Every page has a price of a few pence, set by what kind of page it is and how fresh it is ([the table](billing.md)); the meter counts the share of it you read on this device, never less than a tenth. Opening a page and leaving counts the minimum.`,
++            `- **What you read is counted.** Every page has a price of a few pence, set by what kind of page it is and how fresh it is ([the table](billing.md)); the meter counts the share of it you read on this device, never less than a third. Opening a page and leaving counts the minimum.`,
+             '- **Once per page per browser session.** Reading further later adds to the same count; going back costs nothing more.',
+             '- **At zero you can still read everything.** Every page still opens whatever your credit.',
+             '- **You can say what a page was worth.** At its foot, rate how useful it was (free to double the price), or decline to pay and say why: the charge is refunded and the reason kept.',
+diff --git a/newsroom/build/features/billing.mjs b/newsroom/build/features/billing.mjs
+index 508752af0..1ae6d21ec 100644
+--- a/newsroom/build/features/billing.mjs
++++ b/newsroom/build/features/billing.mjs
+@@ -125,7 +125,7 @@ export function pages(ctx) {
+     return [{
+         rel: BILLING_PAGE, src: PRICES, type: 'site',
+         title: 'How the reading meter prices a page',
+-        summary: 'Every page has a price of a few pence, set by what kind of page it is and how fresh it is; you pay the share of it you read, never less than a tenth. The table below is the one the meter charges from.',
++        summary: 'Every page has a price of a few pence, set by what kind of page it is and how fresh it is; you pay the share of it you read, never less than a third. The table below is the one the meter charges from.',
+         md: billingMd(ctx),
+         crumbs: [['account/index.html', 'Your account'], [null, 'How pages are priced']],
+     }]
+@@ -141,7 +141,7 @@ export function llms(ctx) {
+     const P = ctx.readJSON(PRICES), T = ctx.readJSON(TOPUP)
+     return [
+         '## The reading meter',
+-        `- Every page except the meter's own costs a few pence, from ${money(P, P.start)} of starting credit kept in the reader's browser (localStorage key \`${P.storage_key}\`): a base price per page type (the \`page-type\` meta tag) times a freshness multiplier from the page's date (\`page-date\`), times the share read, never under a tenth; once per page per browser session; never blocking; the balance can go below zero; a reader can rate a page (free to double) or decline to pay and say why.`,
++        `- Every page except the meter's own costs a few pence, from ${money(P, P.start)} of starting credit kept in the reader's browser (localStorage key \`${P.storage_key}\`): a base price per page type (the \`page-type\` meta tag) times a freshness multiplier from the page's date (\`page-date\`), times the share read, never under a third; once per page per browser session; never blocking; the balance can go below zero; a reader can rate a page (free to double) or decline to pay and say why.`,
+         `- The prices: ${ctx.BASE}${BILLING_PAGE.replace(/\.html$/, '.md')} (the table) and ${ctx.BASE}${CONFIG} (the meter's config, same data).`,
+         `- Top-ups: one payment of ${money(P, T.amount)} through a Stripe Payment Link (${T.link || 'coming soon'}); the return page adds the credit once per payment reference, unverified by design.`,
+         `- Agents reading the markdown twins or llms.txt are not metered: the meter runs only in a browser, on the HTML pages.`,
+-- 
+2.43.0
+
