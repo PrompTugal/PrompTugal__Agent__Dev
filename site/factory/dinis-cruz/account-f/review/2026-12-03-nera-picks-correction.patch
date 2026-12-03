@@ -1,0 +1,103 @@
+From 28ff66fada9d7eb86180209f1e21d70bb0515047 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 00:52:23 +0000
+Subject: [PATCH] cl-6.dev: the two NERA picks lose their headline text
+ (cl-6.rights, 3 Dec: outlet-style source): the picks file is the Editor's at
+ 9007c6c, byte for byte (sha256 6c896de0d263121f...), our line is the link
+ text for a pick without a title
+
+Agent: cl-6.dev@PrompTugal.dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
+---
+ newsroom/build/aggregator/PROVENANCE.json |  4 ++--
+ newsroom/build/aggregator/home-picks.json | 12 ++++++------
+ newsroom/build/features/aggregator.mjs    |  5 +++--
+ 3 files changed, 11 insertions(+), 10 deletions(-)
+
+diff --git a/newsroom/build/aggregator/PROVENANCE.json b/newsroom/build/aggregator/PROVENANCE.json
+index 68b701b57..c08cc9a8a 100644
+--- a/newsroom/build/aggregator/PROVENANCE.json
++++ b/newsroom/build/aggregator/PROVENANCE.json
+@@ -2,7 +2,7 @@
+  "about": "Where newsroom/build/aggregator/ comes from: the Editor's lets/ at the named commit, through newsroom/tools/aggregator-prep.mjs (counts, ISO dates, our own place ids and labels, topic indexes; no title, URL or source name). home-picks.json is a byte copy.",
+  "editor_repository": "PrompTugal/PrompTugal__Agent__Editor",
+  "editor_commit": "c0d2a3c",
+- "home_picks_commit": "a1fa398",
+- "home_picks_sha256": "4d378586564b50dd872e62840405e9b3553f41b2c6653310c2e3ca84f5f3d040",
++ "home_picks_commit": "9007c6c",
++ "home_picks_sha256": "6c896de0d263121f0ae649d279ce95da63cecedb1a7e874b30c52760472b6889",
+  "index_generated": "2026-12-02T11:24:12.413Z"
+ }
+diff --git a/newsroom/build/aggregator/home-picks.json b/newsroom/build/aggregator/home-picks.json
+index 0d3542d2f..69024cbf9 100644
+--- a/newsroom/build/aggregator/home-picks.json
++++ b/newsroom/build/aggregator/home-picks.json
+@@ -1,8 +1,8 @@
+ {
+  "about": "The PrompTugal Editor's picks for the home from the first pass of our own sources (official and first-party only, no news organisations), and the findings that show what the research can do. Titles as published (cl-6.rights c91d80b, b1ad44c: class A and B only, cut before a named private person; names checked by hand in review/cleared-2026-12-02.json). our_line is ours, in our words. Every item links to its source.",
+  "by": "cl-6.editor@PrompTugal.dinis",
+- "generated": "2026-12-02T11:24Z",
+- "status": "ready; whether the live home shows first-pass data is Dinis's to confirm (cl-6.abp ruled the first pass outside the Editor's grant)",
++ "generated": "2026-12-03T00:41Z",
++ "status": "approved for the live home: Dinis in cl-6.homepage's session (session_016CrbJM1xWxWXnkkA9v8wL5), 2026-12-02T11:37:07Z, event 96173efa-4be8-43a2-b2fd-f44af6a62cb4: \"yes, publish the picks and findings now\" (read at source by the Editor); cl-6.security checks the list before cl-6.dev ships it; 3 Dec: the two NERA picks lose their headline text (rights: outlet-style), our_line and link kept",
+  "current_week": "2026-W49",
+  "picks": [
+   {
+@@ -161,7 +161,6 @@
+    "rights": "class B"
+   },
+   {
+-   "title": "PROJETO AGROBOTICS-DITWINS DISPONIBILIZA CATÁLOGO DE LIVING LABS",
+    "our_line": "Loulé business association: a catalogue of agri-robotics living labs (digital twins)",
+    "source_name": "NERA Associação Empresarial da Região do Algarve",
+    "source": "www.nera.pt",
+@@ -174,10 +173,10 @@
+     "tech"
+    ],
+    "tech": true,
+-   "rights": "class B"
++   "rights": "class B",
++   "title_held": "outlet-style source (cl-6.rights, 3 Dec): link, date and source name only"
+   },
+   {
+-   "title": "INTREPIDA PRO PROMOVEU LUNCH & LEARN SOBRE FERRAMENTAS DE IA",
+    "our_line": "Loulé business association: AI tools for local firms",
+    "source_name": "NERA Associação Empresarial da Região do Algarve",
+    "source": "www.nera.pt",
+@@ -190,7 +189,8 @@
+     "tech"
+    ],
+    "tech": true,
+-   "rights": "class B"
++   "rights": "class B",
++   "title_held": "outlet-style source (cl-6.rights, 3 Dec): link, date and source name only"
+   },
+   {
+    "title": "Projeto DigitAldeas",
+diff --git a/newsroom/build/features/aggregator.mjs b/newsroom/build/features/aggregator.mjs
+index 4f7478b08..36083b5e0 100644
+--- a/newsroom/build/features/aggregator.mjs
++++ b/newsroom/build/features/aggregator.mjs
+@@ -11,7 +11,7 @@ export const order = 24
+ const DIR = new URL('../aggregator/', import.meta.url)
+ const rd = f => fs.readFileSync(new URL(f, DIR))
+ const M = JSON.parse(rd('model.json')), PROV = JSON.parse(rd('PROVENANCE.json')), PICKS = JSON.parse(rd('home-picks.json'))
+-const PICKS_SHA = '4d378586564b50dd872e62840405e9b3553f41b2c6653310c2e3ca84f5f3d040'   // the file cl-6.security passed (Editor a1fa398)
++const PICKS_SHA = '6c896de0d263121f0ae649d279ce95da63cecedb1a7e874b30c52760472b6889'   // the file cl-6.security passed (Editor 9007c6c, Security acea95c: the two NERA headlines held, 3 Dec)
+ const POSTER_SHA = '61404fbe078268aed2495c26082a6adc57bf3462a7299f07ad9cd3c516964cae'
+ const VIDEO_ID = '7il8pK2gzaw'                                                          // a build-time constant, checked below
+ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+@@ -62,7 +62,8 @@ const many = (n, list) => list.map(v => put(item(n), v)).join('')
+ function picksHtml() {
+     const rows = many('pick', PICKS.picks.map(p => {
+         const host = HOST.test(p.source || '') ? p.source : '', href = host ? safeUrl(p.url, host) : null
+-        return { title: href ? put(item('link'), { href: esc(href), text: esc(p.title) }) : esc(p.title), line: esc(p.our_line), source: esc(p.source_name),
++        const shown = p.title || p.our_line   // a pick without a title (an outlet-style source, cl-6.rights) shows our own line as the link text and nothing else
++        return { title: href ? put(item('link'), { href: esc(href), text: esc(shown) }) : esc(shown), line: p.title ? esc(p.our_line) : '', source: esc(p.source_name),
+             d: /^\d{4}-\d\d-\d\d$/.test(p.date) ? esc(p.date) : '', ds: /^\d{4}-\d\d-\d\d$/.test(p.date) ? esc(dshort(p.date)) : '', town: esc(LABEL[p.town] || ''),
+             credit: p.credit && HOST.test(p.credit) ? put(item('credit'), { c: esc(p.credit) }) : '' }
+     }))
+-- 
+2.43.0
+
