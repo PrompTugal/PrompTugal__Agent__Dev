@@ -1,0 +1,630 @@
+From a4a5580e85813f339fd89bff4f3dfe4c0b8b389c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 3 Dec 2026 01:50:15 +0000
+Subject: [PATCH] cl-6.dev: our articles feature (pages from lets/articles.json
+ at Editor adc7d02, Our newest block); local only, not released
+
+Agent: cl-6.dev@PrompTugal.dinis
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
+---
+ assets/our-articles/our-articles.css        |  12 +
+ assets/our-articles/our-articles.tmpl       |  18 +
+ newsroom/build/features/articles.mjs        |   2 +-
+ newsroom/build/features/our-articles.mjs    |  77 ++++
+ newsroom/build/our-articles/PROVENANCE.json |   7 +
+ newsroom/build/our-articles/articles.json   | 447 ++++++++++++++++++++
+ 6 files changed, 562 insertions(+), 1 deletion(-)
+ create mode 100644 assets/our-articles/our-articles.css
+ create mode 100644 assets/our-articles/our-articles.tmpl
+ create mode 100644 newsroom/build/features/our-articles.mjs
+ create mode 100644 newsroom/build/our-articles/PROVENANCE.json
+ create mode 100644 newsroom/build/our-articles/articles.json
+
+diff --git a/assets/our-articles/our-articles.css b/assets/our-articles/our-articles.css
+new file mode 100644
+index 000000000..ffb975e07
+--- /dev/null
++++ b/assets/our-articles/our-articles.css
+@@ -0,0 +1,12 @@
++.oa{max-width:42rem;margin:0 auto;padding:0 1rem}
++.oa h1{font-size:1.6rem;line-height:1.2}
++.oa-lead{font-size:1.1rem}
++.oa-meta{color:#555;font-size:.9rem}
++.oa-q{border-left:3px solid #999;margin:1rem 0;padding:.2rem 1rem}
++.oa-refs ol{padding-left:1.2rem}
++.oa-refs li{margin:.4rem 0;overflow-wrap:anywhere}
++.oa-new{margin:0 0 1.5rem}
++.oa-new ul{list-style:none;padding:0}
++.oa-new li{margin:.6rem 0}
++.oa-new time{color:#555;font-size:.85rem;white-space:nowrap}
++@media (prefers-color-scheme:dark){.oa-meta,.oa-new time{color:#bbb}}
+diff --git a/assets/our-articles/our-articles.tmpl b/assets/our-articles/our-articles.tmpl
+new file mode 100644
+index 000000000..28c1916a2
+--- /dev/null
++++ b/assets/our-articles/our-articles.tmpl
+@@ -0,0 +1,18 @@
++<!-- part:page -->
++<article class="oa"><h1>{{headline}}</h1><p class="oa-lead">{{standfirst}}</p>
++<p class="oa-meta">Published {{published}}{{credit}}{{signed}}{{place}}</p>
++<div class="oa-body">{{body}}</div>{{quotes}}
++<section class="oa-refs" aria-label="References"><h2>References</h2><ol>{{refs}}</ol></section>
++{{foot}}</article>
++<!-- item:foot --><p class="oa-foot"><a href="../newsroom/sources/index.html">How we source</a></p>
++<!-- item:para --><p>{{text}}</p>
++<!-- item:credit --> · {{text}}
++<!-- item:signed --> · Signed off by the Editor
++<!-- item:place --> · {{text}}
++<!-- item:ref --><li id="ref-{{n}}"><a href="{{href}}" target="_blank" rel="noopener noreferrer nofollow">{{name}}</a>, {{kind}} {{published}}, read {{read}}.{{says}}{{refcredit}}</li>
++<!-- item:says --> {{text}}
++<!-- item:refcredit --> {{text}}
++<!-- item:quote --><blockquote class="oa-q"><p>{{text}}</p><footer>{{source}} (ruling {{ruling}})</footer></blockquote>
++<!-- part:newest -->
++<section class="oa-new"><h2>Our newest</h2><ul>{{rows}}</ul></section>
++<!-- item:row --><li><a href="{{path}}"><b>{{headline}}</b></a> <span>{{standfirst}}</span> <time datetime="{{iso}}">{{published}}</time></li>
+diff --git a/newsroom/build/features/articles.mjs b/newsroom/build/features/articles.mjs
+index 7d953ea8d..7fe392898 100644
+--- a/newsroom/build/features/articles.mjs
++++ b/newsroom/build/features/articles.mjs
+@@ -9,7 +9,7 @@ export const order = 20
+ const W = JSON.parse(fs.readFileSync(new URL('../../../data/site/list-views.json', import.meta.url), 'utf8')).articles
+ 
+ // a withdrawn article's notice page (features/withdrawn.mjs) keeps the address but is not an article
+-const isArticle = p => /^articles\/[^/]+\.html$/.test(p.rel) && p.rel !== 'articles/index.html' && !p.withdrawn
++const isArticle = p => /^articles\/[^/]+\.html$/.test(p.rel) && p.rel !== 'articles/index.html' && !p.withdrawn && !p.ours   // p.ours: a page rendered from the Editor's articles.json (features/our-articles.mjs), not a markdown article: no twin, no signature line
+ export const articlesOf = ctx => ctx.pages.filter(isArticle).sort((a, b) => (b.meta.date || '').localeCompare(a.meta.date || ''))
+ 
+ export function decorate(p) {
+diff --git a/newsroom/build/features/our-articles.mjs b/newsroom/build/features/our-articles.mjs
+new file mode 100644
+index 000000000..f1b2e4420
+--- /dev/null
++++ b/newsroom/build/features/our-articles.mjs
+@@ -0,0 +1,77 @@
++// Our own articles on our own domain (Dinis, 3 Dec 2026: levels one and two stay inside our domain). One page per released article at the path in the Editor's
++// lets/articles.json, rendered from a byte copy of that file (newsroom/build/our-articles/): our words, a numbered References block at the foot (the only place a link out
++// appears), and a short "Our newest" block above the list on articles/index.html. Only articles whose status starts "released" are built; a held one builds no page and
++// is in no list or link. Every reference is plain text or an https link on its own host; references marked use: facts_only show name, link and dates only (never the source's
++// title or text). A quote renders only with a ruling id. Words: assets/our-articles/our-articles.tmpl. cl-6.dev@PrompTugal.dinis, 3 Dec 2026.
++import fs from 'node:fs'
++import crypto from 'node:crypto'
++export const order = 88
++const here = f => new URL(f, import.meta.url)
++const RAW = fs.readFileSync(here('../our-articles/articles.json')), PROV = JSON.parse(fs.readFileSync(here('../our-articles/PROVENANCE.json'), 'utf8'))
++const DATA = JSON.parse(RAW.toString('utf8')), T = fs.readFileSync(here('../../../assets/our-articles/our-articles.tmpl'), 'utf8')
++const SHA = h => crypto.createHash('sha256').update(h).digest('hex')
++const LIVE = (DATA.articles || []).filter(a => /^released/.test(a.status || ''))
++const HAS_SOURCES = fs.existsSync(here('./sources-page.mjs'))   // the "How we source" link only where that page is part of the build
++const READ_HOSTS = ['www.ulisboa.pt']   // hosts we read for more than facts (the Editor's pinned read list); any other host must carry use: facts_only
++const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
++const part = n => (T.split(`<!-- part:${n} -->\n`)[1] || '').split('\n<!-- part:')[0].split('\n<!-- item:')[0]
++const item = n => (T.split(`<!-- item:${n} -->`)[1] || '').split('\n')[0]
++const put = (t, v) => t.replace(/\{\{([a-z]+)\}\}/g, (m, k) => v[k] ?? '')
++const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
++const ISO = /^\d{4}-\d\d-\d\d$/
++const day = s => ISO.test(s) ? `${+s.slice(8)} ${MONTHS[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}` : ''
++const KIND = { feed_pubdate: 'published', sitemap_lastmod: 'last modified' }
++const hostOf = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.hostname : '' } catch { return '' } }
++const clean = u => { const x = new URL(u); for (const k of [...x.searchParams.keys()]) if (/^(utm_|fbclid|gclid|mc_)/i.test(k)) x.searchParams.delete(k); return x.href }
++const place = a => [a.town && a.town !== a.region ? a.town : '', a.region].filter(Boolean).map(s => s.replace(/-/g, ' ')).join(', ')
++function refHtml(a, r, i) {
++    const h = hostOf(r.url), facts = r.use === 'facts_only'
++    const refcredit = a.credit && h && a.credit.toLowerCase().includes(h.replace(/^www\./, '')) ? put(item('refcredit'), { text: esc(a.credit) + '.' }) : ''
++    return put(item('ref'), { n: i + 1, href: esc(clean(r.url)), name: esc(r.name), kind: KIND[r.date_kind] || 'dated', published: esc(day(r.published)), read: esc(day(r.date_read)),
++        says: !facts && r.what_it_says ? put(item('says'), { text: esc(r.what_it_says + '.') }) : '', refcredit })
++}
++function pageHtml(a) {
++    const quotes = (a.quotes || []).map(q => put(item('quote'), { text: esc(q.text), source: esc(q.source || ''), ruling: esc(q.ruling) })).join('')
++    return put(part('page'), { headline: esc(a.headline), standfirst: esc(a.standfirst), published: esc(day(a.published_by_us)),
++        credit: a.credit ? put(item('credit'), { text: esc(a.credit) }) : '', signed: a.signed_off_by ? item('signed') : '', place: place(a) ? put(item('place'), { text: esc(place(a)) }) : '',
++        foot: HAS_SOURCES ? item('foot') : '', body: String(a.body).split(/\n\n+/).map(t => put(item('para'), { text: esc(t) })).join(''), quotes, refs: a.references.map((r, i) => refHtml(a, r, i)).join('') })
++}
++const newest = () => put(part('newest'), { rows: [...LIVE].sort((x, y) => (y.published_by_us || '').localeCompare(x.published_by_us || '') || x.slug.localeCompare(y.slug))
++    .map(a => put(item('row'), { path: esc(`${a.slug}.html`), headline: esc(a.headline), standfirst: esc(a.standfirst), iso: esc(a.published_by_us), published: esc(day(a.published_by_us)) })).join('') })
++export function pages() {
++    return LIVE.map(a => ({ rel: a.path.replace(/^\//, ''), title: a.headline, type: 'site', free: true, ours: true, md: '', summary: a.standfirst,
++        assets: { css: ['assets/our-articles/our-articles.css'] }, postHtml: html => `${html}\n${pageHtml(a)}` }))
++}
++export function decorate(p) {
++    if (p.rel !== 'articles/index.html' || !LIVE.length) return
++    const prev = p.postHtml
++    p.assets = { ...(p.assets || {}), css: [...(p.assets?.css || []), 'assets/our-articles/our-articles.css'] }
++    p.postHtml = h => `${newest()}\n${prev ? prev(h) : h}`
++}
++export function validate(gate) {
++    const out = []
++    if (SHA(RAW) !== PROV.articles_sha256) out.push('our articles: articles.json is not the file named in PROVENANCE.json (a new file needs its byte check and this hash)')
++    for (const a of LIVE) {
++        const where = `our articles: ${a.id}`
++        if (!/^[a-z0-9-]+$/.test(a.slug || '') || a.path !== `/articles/${a.slug}.html`) out.push(`${where}: path is not /articles/<slug>.html`)
++        if (!a.headline || !a.standfirst || !a.body || !ISO.test(a.published_by_us || '')) out.push(`${where}: headline, standfirst, body or published date missing`)
++        if (!(a.references || []).length) out.push(`${where}: no references`)
++        for (const r of a.references || []) {
++            const h = hostOf(r.url)
++            if (!r.name || !h || !ISO.test(r.published || '') || !ISO.test(r.date_read || '')) out.push(`${where}: a reference without a name, https link or both dates`)
++            else if (r.use !== 'facts_only' && !READ_HOSTS.includes(h)) out.push(`${where}: reference host ${h} is not on the read list and is not marked facts_only`)
++        }
++        for (const q of a.quotes || []) if (!q.ruling) out.push(`${where}: a quote without a ruling id`)
++        const t = gate.text(a.path.replace(/^\//, ''))
++        if (!t.includes('Signed off by the Editor') && a.signed_off_by) out.push(`${where}: the signed-off line is missing`)
++        const mine = pageHtml(a)
++        for (const r of a.references || []) if (r.use === 'facts_only' && (r.what_it_says || r.title) && (t.includes(esc(r.what_it_says || '')) || (r.title && t.includes(esc(r.title))))) out.push(`${where}: a facts_only reference shows text or a title from its source`)
++        if (/<iframe|<script|\son[a-z]+=/i.test(mine)) out.push(`${where}: its own HTML carries a frame, script or event handler`)
++        const body = mine.split('<section class="oa-refs"')[0]
++        if (/<a /.test(body)) out.push(`${where}: a link in the body outside the References block`)
++        if (/<a [^>]*target="_blank"(?![^>]*nofollow)/.test(mine)) out.push(`${where}: an outside link without rel nofollow`)
++    }
++    for (const a of (DATA.articles || []).filter(x => !/^released/.test(x.status || '')))
++        if (gate.exists && gate.exists(a.path.replace(/^\//, ''))) out.push(`our articles: held article ${a.id} has a page`)
++    return out
++}
+diff --git a/newsroom/build/our-articles/PROVENANCE.json b/newsroom/build/our-articles/PROVENANCE.json
+new file mode 100644
+index 000000000..abe1ad07e
+--- /dev/null
++++ b/newsroom/build/our-articles/PROVENANCE.json
+@@ -0,0 +1,7 @@
++{
++ "about": "newsroom/build/our-articles/articles.json is a byte copy of the Editor's lets/articles.json. The feature renders only articles whose status starts with released, and the gate refuses any other file than the one named here.",
++ "editor_repository": "PrompTugal/PrompTugal__Agent__Editor",
++ "editor_commit": "adc7d02",
++ "articles_sha256": "c8a85e669eb302885da49931ff448fd286cfa30cab5f8a81eaca4b140795f376",
++ "security_pass": "cl-6.security passed this file (relayed by cl-6.homepage, 3 Dec 01:45Z)"
++}
+diff --git a/newsroom/build/our-articles/articles.json b/newsroom/build/our-articles/articles.json
+new file mode 100644
+index 000000000..37975eb1a
+--- /dev/null
++++ b/newsroom/build/our-articles/articles.json
+@@ -0,0 +1,447 @@
++{
++ "about": "Article pages for PrompTugal.news, per strategy/2026-12-03__our-articles-on-our-domain.md: our own text on our domain, sources as references at the foot. Signed off by the Editor. Paths on the existing /articles/<slug>.html route, owned by cl-6.site.",
++ "by": "cl-6.editor@PrompTugal.dinis",
++ "generated": "2026-12-03T01:28Z",
++ "count": 11,
++ "articles": [
++  {
++   "id": "s06",
++   "slug": "the-algarves-regional-body-puts-the-water-cycle",
++   "path": "/articles/the-algarves-regional-body-puts-the-water-cycle.html",
++   "headline": "The Algarve's regional body puts the water cycle on the digital agenda",
++   "standfirst": "CCDR Algarve announced a conference on digitalising the water cycle in the region, alongside the new EEA Grants green programme.",
++   "body": "On 11 November CCDR Algarve, the regional coordination body, announced a conference on the digitalisation of the water cycle in the Algarve. It sits alongside its notices on the European Economic Area (EEA) Grants for 2021 to 2028, whose Green Transition programme it published on 30 November after a roadshow in October.",
++   "region": "Algarve",
++   "town": "faro",
++   "latest_source_date": "2026-11-30",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No quotes, titles or images: facts only from www.ccdr-alg.pt.",
++   "credit": null,
++   "references": [
++    {
++     "name": "CCDR Algarve",
++     "url": "https://www.ccdr-alg.pt/site/info/conferencia-digitalizacao-do-ciclo-da-agua-no-algarve",
++     "published": "2026-11-11",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "CCDR Algarve",
++     "url": "https://www.ccdr-alg.pt/site/info/programa-transicao-verde-eea-grants-2021-2028",
++     "published": "2026-11-30",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "CCDR Algarve",
++     "url": "https://www.ccdr-alg.pt/site/info/eea-grants-roadshow-2026",
++     "published": "2026-10-08",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    }
++   ],
++   "connects": null,
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: facts in our own words with a link from www.ccdr-alg.pt (Dinis, 3 Dec)"
++  },
++  {
++   "id": "s07",
++   "slug": "eea-grants-reach-the-south-the-algarve-and",
++   "path": "/articles/eea-grants-reach-the-south-the-algarve-and.html",
++   "headline": "EEA Grants reach the south: the Algarve and the Alentejo open the 2021 to 2028 cycle",
++   "standfirst": "Both southern regional bodies turned to the new cycle of the EEA Grants this autumn.",
++   "body": "CCDR Alentejo hosted a presentation of the new 2021 to 2028 cycle of the EEA Grants on 30 October; CCDR Algarve ran an EEA Grants roadshow in October and published the Green Transition programme on 30 November. Two regional bodies, one funding stream, in the same weeks.",
++   "region": "Algarve",
++   "town": "faro",
++   "latest_source_date": "2026-11-30",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No quotes, titles or images: facts only from www.ccdr-a.gov.pt, www.ccdr-alg.pt.",
++   "credit": null,
++   "references": [
++    {
++     "name": "CCDR Alentejo",
++     "url": "https://www.ccdr-a.gov.pt/ccdr-alentejo-acolheu-sessao-de-apresentacao-do-novo-ciclo-eea-grants-2021-2028/",
++     "published": "2026-10-30",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "CCDR Algarve",
++     "url": "https://www.ccdr-alg.pt/site/info/eea-grants-roadshow-2026",
++     "published": "2026-10-08",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "CCDR Algarve",
++     "url": "https://www.ccdr-alg.pt/site/info/programa-transicao-verde-eea-grants-2021-2028",
++     "published": "2026-11-30",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    }
++   ],
++   "connects": "two regions, one funding programme, the same weeks",
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: facts in our own words with a link from www.ccdr-a.gov.pt, www.ccdr-alg.pt (Dinis, 3 Dec)"
++  },
++  {
++   "id": "s24",
++   "slug": "braga-plants-a-micro-forest-and-its-teaching",
++   "path": "/articles/braga-plants-a-micro-forest-and-its-teaching.html",
++   "headline": "Braga plants a micro-forest, and its teaching farm is named among the best in the country",
++   "standfirst": "Two November notices from Braga council on nature in the city.",
++   "body": "Braga council reported on 23 November that it marked the World Day of the Native Forest with a new micro-forest, and on 26 November that the Quinta Pedagógica de Braga, its teaching farm, was recognised among the best national practices in environmental education. Source: cm-braga.pt.",
++   "region": "Norte",
++   "town": "braga",
++   "latest_source_date": "2026-11-26",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No quotes, titles or images: facts only from www.cm-braga.pt.",
++   "credit": "Source: cm-braga.pt",
++   "references": [
++    {
++     "name": "Câmara Municipal de Braga",
++     "url": "https://www.cm-braga.pt/pt/0201/comunicacao/noticias/item/item-1-23651",
++     "published": "2026-11-23",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "Câmara Municipal de Braga",
++     "url": "https://www.cm-braga.pt/pt/0201/comunicacao/noticias/item/item-1-23676",
++     "published": "2026-11-26",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    }
++   ],
++   "connects": null,
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: facts in our own words with a link from www.cm-braga.pt (Dinis, 3 Dec)"
++  },
++  {
++   "id": "s21",
++   "slug": "water-tops-the-alentejo-agenda-three-meetings-in",
++   "path": "/articles/water-tops-the-alentejo-agenda-three-meetings-in.html",
++   "headline": "Water tops the Alentejo agenda: three meetings in nine days",
++   "standfirst": "The Alentejo's regional body spent the second half of November on water: resilience, irrigation and the national water strategy.",
++   "body": "CCDR Alentejo reported three water meetings in nine days. On 18 November its president closed the I-ReWater day, calling water a strategic factor for the region's resilience and competitiveness. On 21 November, at the 17th FENAREG conference, he set out the Alentejo's part in the national water strategy. On 26 November the 'Conhecer para Decidir' (know in order to decide) initiative brought together technical knowledge on water, innovation and investment in irrigation. In the Algarve, the regional body announced a conference on digitalising the water cycle in the same month (story s06).",
++   "region": "Alentejo",
++   "town": "evora",
++   "latest_source_date": "2026-11-26",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No quotes, titles or images: facts only from www.ccdr-a.gov.pt.",
++   "credit": null,
++   "references": [
++    {
++     "name": "CCDR Alentejo",
++     "url": "https://www.ccdr-a.gov.pt/ricardo-pinheiro-destaca-a-agua-como-fator-estrategico-para-a-resiliencia-e-competitividade-do-alentejo-no-encerramento-da-jornada-i-rewater/",
++     "published": "2026-11-18",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "CCDR Alentejo",
++     "url": "https://www.ccdr-a.gov.pt/ricardo-pinheiro-destacou-o-papel-do-alentejo-na-concretizacao-da-estrategia-nacional-para-a-agua-nas-xvii-jornadas-fenareg/",
++     "published": "2026-11-21",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "CCDR Alentejo",
++     "url": "https://www.ccdr-a.gov.pt/iniciativa-conhecer-para-decidir-reforca-conhecimento-tecnico-sobre-agua-inovacao-e-investimento-no-regadio/",
++     "published": "2026-11-26",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    }
++   ],
++   "connects": "water across the south: the Alentejo meetings here and the Algarve water-digitalisation conference in s06",
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: facts in our own words with a link from www.ccdr-a.gov.pt (Dinis, 3 Dec)"
++  },
++  {
++   "id": "s18",
++   "slug": "university-of-lisbon-a-digital-city-in-the",
++   "path": "/articles/university-of-lisbon-a-digital-city-in-the.html",
++   "headline": "University of Lisbon: a digital city in the dental school, and the most entrepreneurial title again",
++   "standfirst": "Two announcements from the University of Lisbon on the same day.",
++   "body": "The University of Lisbon announced on 25 November that its Faculty of Dental Medicine has opened a 'Cidade Digital' (digital city), and, the same day, that it is the country's most entrepreneurial university for the second year running. Both are the university's own announcements. Source: www.ulisboa.pt.",
++   "region": "Lisboa e Vale do Tejo",
++   "town": "lisboa",
++   "latest_source_date": "2026-11-25",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No direct quotes: cl-6.rights has not yet ruled on quoting for these hosts. Body is in our own words.",
++   "credit": "Source: www.ulisboa.pt",
++   "references": [
++    {
++     "name": "Universidade de Lisboa",
++     "url": "https://www.ulisboa.pt/noticia/faculdade-de-medicina-dentaria-da-ulisboa-inaugura-cidade-digital",
++     "published": "2026-11-25",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "B+",
++     "what_it_says": "The Faculty of Dental Medicine of the University of Lisbon inaugurated a 'Cidade Digital'"
++    },
++    {
++     "name": "Universidade de Lisboa",
++     "url": "https://www.ulisboa.pt/noticia/ulisboa-e-universidade-mais-empreendedora-do-pais-pelo-segundo-ano-consecutivo",
++     "published": "2026-11-25",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "B+",
++     "what_it_says": "The University of Lisbon says it is the country's most entrepreneurial university for the second year running"
++    }
++   ],
++   "connects": null,
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: all reference hosts stay (d77e0f4)"
++  },
++  {
++   "id": "s26",
++   "slug": "coimbra-polytechnic-opens-its-six-schools-to-science",
++   "path": "/articles/coimbra-polytechnic-opens-its-six-schools-to-science.html",
++   "headline": "Coimbra Polytechnic opens its six schools to science, and its students win in Europe",
++   "standfirst": "Two notices from the Polytechnic University of Coimbra.",
++   "body": "The Polytechnic University of Coimbra (UPCoimbra) reported on 19 November that it opened its doors to science with activities in its six schools, and on 30 October that its students stood out at UNIgreen with international prizes and election to the student leadership.",
++   "region": "Centro",
++   "town": "coimbra",
++   "latest_source_date": "2026-11-19",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No quotes, titles or images: facts only from www.ipc.pt.",
++   "credit": null,
++   "references": [
++    {
++     "name": "Politécnico de Coimbra",
++     "url": "https://www.ipc.pt/artigos/upcoimbra-abre-as-portas-a-ciencia-com-atividades-nas-seis-escolas/",
++     "published": "2026-11-19",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "Politécnico de Coimbra",
++     "url": "https://www.ipc.pt/artigos/estudantes-da-upcoimbra-distinguidos-unigreen/",
++     "published": "2026-10-30",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    }
++   ],
++   "connects": null,
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: facts in our own words with a link from www.ipc.pt (Dinis, 3 Dec)"
++  },
++  {
++   "id": "s11",
++   "slug": "evora-2027-in-numbers-858-artists-220-projects",
++   "path": "/articles/evora-2027-in-numbers-858-artists-220-projects.html",
++   "headline": "Évora 2027 in numbers: 858 artists, 220 projects, 40 countries",
++   "standfirst": "Évora council has set out the size of the European Capital of Culture programme.",
++   "body": "Évora council announced on 19 November that the programme of Évora 2027, European Capital of Culture, brings together 858 artists, 220 projects and 6,375 sessions from 40 countries.",
++   "region": "Alentejo",
++   "town": "evora",
++   "latest_source_date": "2026-11-19",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No quotes, titles or images: facts only from www.cm-evora.pt.",
++   "credit": null,
++   "references": [
++    {
++     "name": "Câmara Municipal de Évora",
++     "url": "https://www.cm-evora.pt/programacao-da-capital-europeia-da-cultura-evora-27-integra-858-artistas-220-projetos-e-6-375-sessoes-oriundas-de-40-paises/",
++     "published": "2026-11-19",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    }
++   ],
++   "connects": null,
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: facts in our own words with a link from www.cm-evora.pt (Dinis, 3 Dec)"
++  },
++  {
++   "id": "s10",
++   "slug": "coimbra-polytechnic-turns-to-ai-in-the-classroom",
++   "path": "/articles/coimbra-polytechnic-turns-to-ai-in-the-classroom.html",
++   "headline": "Coimbra Polytechnic turns to AI in the classroom, at home and with Brazil",
++   "standfirst": "Two November notices from the Polytechnic University of Coimbra: an AI project for migrant pupils, and AI initiatives with a Brazilian institution.",
++   "body": "The Polytechnic University of Coimbra (UPCoimbra) reported on 17 November that a project presented by one of its lecturers uses artificial intelligence to support migrant pupils in the classroom, and on 12 November that it had run initiatives on artificial intelligence with a Brazilian institution. Both are its own announcements.",
++   "region": "Centro",
++   "town": "coimbra",
++   "latest_source_date": "2026-11-17",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No quotes, titles or images: facts only from www.ipc.pt.",
++   "credit": null,
++   "references": [
++    {
++     "name": "Politécnico de Coimbra",
++     "url": "https://www.ipc.pt/artigos/projeto-apresentado-por-docente-da-upcoimbra-utiliza-inteligencia-artificial-para-apoiar-alunos-migrantes-na-sala-de-aula/",
++     "published": "2026-11-17",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "Politécnico de Coimbra",
++     "url": "https://www.ipc.pt/artigos/upcoimbra-promoveu-iniciativas-dedicadas-a-inteligencia-artificial-em-colaboracao-com-instituicao-brasileira/",
++     "published": "2026-11-12",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    }
++   ],
++   "connects": null,
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: facts in our own words with a link from www.ipc.pt (Dinis, 3 Dec)"
++  },
++  {
++   "id": "s23",
++   "slug": "an-ecobus-in-reguengos-and-european-partners-in",
++   "path": "/articles/an-ecobus-in-reguengos-and-european-partners-in.html",
++   "headline": "An Ecobus in Reguengos and European partners in Serpa: the Alentejo's green transition",
++   "standfirst": "CCDR Alentejo marked the first run of the Reguengos Ecobus and hosted a European project at the Serpa innovation hub.",
++   "body": "On 13 November CCDR Alentejo marked the inaugural run of the 'Reguengos Ecobus', presenting it as green transition and territorial cohesion. On 30 October it hosted the European partners of the GRACE project at the Polo de Inovação de Serpa. Two small towns, two steps in the same direction, both reported by the regional body.",
++   "region": "Alentejo",
++   "town": "evora",
++   "latest_source_date": "2026-11-13",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No quotes, titles or images: facts only from www.ccdr-a.gov.pt.",
++   "credit": null,
++   "references": [
++    {
++     "name": "CCDR Alentejo",
++     "url": "https://www.ccdr-a.gov.pt/ccdr-alentejo-destaca-transicao-verde-e-coesao-territorial-na-volta-inaugural-do-reguengos-ecobus/",
++     "published": "2026-11-13",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "CCDR Alentejo",
++     "url": "https://www.ccdr-a.gov.pt/ccdr-alentejo-recebe-parceiros-europeus-do-projeto-grace-no-polo-de-inovacao-de-serpa/",
++     "published": "2026-10-30",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    }
++   ],
++   "connects": "two Alentejo towns, one regional body, the same theme",
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: facts in our own words with a link from www.ccdr-a.gov.pt (Dinis, 3 Dec)"
++  },
++  {
++   "id": "s25",
++   "slug": "lisbon-region-turns-to-biowaste-and-circular-food",
++   "path": "/articles/lisbon-region-turns-to-biowaste-and-circular-food.html",
++   "headline": "Lisbon region turns to biowaste and circular food",
++   "standfirst": "CCDR LVT has been meeting the metropolitan area and the Oeste on waste, and held a webinar on circular food systems.",
++   "body": "CCDR LVT, the Lisbon and Tagus Valley regional body, reported on 12 November a cycle of meetings with the Lisbon Metropolitan Area (AML) and the Oeste intermunicipal community (CIM Oeste) on managing waste and biowaste, and on 3 November a webinar on circular food systems in the metropolitan area for AKIS Day.",
++   "region": "Lisboa e Vale do Tejo",
++   "town": "lisboa",
++   "latest_source_date": "2026-11-12",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No quotes, titles or images: facts only from www.ccdr-lvt.pt.",
++   "credit": null,
++   "references": [
++    {
++     "name": "CCDR LVT",
++     "url": "https://www.ccdr-lvt.pt/2026/11/ccdr-lvt-promove-ciclo-de-reunioes-com-aml-e-cim-oeste-sobre-gestao-de-residuos-e-biorresiduos/",
++     "published": "2026-11-12",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    },
++    {
++     "name": "CCDR LVT",
++     "url": "https://www.ccdr-lvt.pt/2026/11/ccdr-lvt-assinala-dia-akis-com-webinar-sobre-sistemas-alimentares-circulares-na-aml/",
++     "published": "2026-11-03",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "facts only, our words, link (host out under d77e0f4; Dinis 3 Dec)",
++     "use": "facts_only"
++    }
++   ],
++   "connects": null,
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: facts in our own words with a link from www.ccdr-lvt.pt (Dinis, 3 Dec)"
++  },
++  {
++   "id": "s22",
++   "slug": "university-of-lisbon-a-climate-security-centre-and",
++   "path": "/articles/university-of-lisbon-a-climate-security-centre-and.html",
++   "headline": "University of Lisbon: a climate-security centre and a stage for academic start-ups",
++   "standfirst": "Two announcements from the University of Lisbon on 11 November.",
++   "body": "The University of Lisbon reported on 11 November that its Faculty of Sciences (CIÊNCIAS) has launched a centre dedicated to climate security and resilience, and that UniVerse 2026 gave a stage to talent and innovation from the academic world. Both are the university's own announcements. Source: www.ulisboa.pt.",
++   "region": "Lisboa e Vale do Tejo",
++   "town": "lisboa",
++   "latest_source_date": "2026-11-11",
++   "published_by_us": "2026-12-03",
++   "quotes": [],
++   "quotes_note": "No direct quotes: cl-6.rights has not yet ruled on quoting for these hosts. Body is in our own words.",
++   "credit": "Source: www.ulisboa.pt",
++   "references": [
++    {
++     "name": "Universidade de Lisboa",
++     "url": "https://www.ulisboa.pt/noticia/ciencias-lanca-centro-dedicado-seguranca-climatica-e-resiliencia",
++     "published": "2026-11-11",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "B+",
++     "what_it_says": "CIÊNCIAS (Faculty of Sciences, University of Lisbon) launched a centre dedicated to climate security and resilience"
++    },
++    {
++     "name": "Universidade de Lisboa",
++     "url": "https://www.ulisboa.pt/noticia/universe-2026-deu-palco-ao-talento-e-inovacao-de-base-academica",
++     "published": "2026-11-11",
++     "date_kind": "feed_pubdate",
++     "date_read": "2026-12-02",
++     "rights": "B+",
++     "what_it_says": "UniVerse 2026 gave a stage to talent and innovation from the academic world"
++    }
++   ],
++   "connects": null,
++   "signed_off_by": "cl-6.editor@PrompTugal.dinis",
++   "status": "released: all reference hosts stay (d77e0f4)"
++  }
++ ],
++ "status": "RELEASED: all 11. Dinis on 3 Dec: \"yes, facts in our own words with a link are fine\" for hosts out under cl-6.rights d77e0f4. From those hosts we use facts restated in our own words with a link only: no copied text, titles, quotes or images.",
++ "held_since": "2026-12-03T01:33:56Z",
++ "rights_ruling": "cl-6.rights d77e0f4"
++}
+-- 
+2.43.0
+
