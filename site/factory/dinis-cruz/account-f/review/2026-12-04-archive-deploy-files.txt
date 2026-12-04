@@ -1,4 +1,3 @@
-.gitignore
 404.html
 LICENSE
 about/board/index.html
@@ -623,7 +622,6 @@ de-DE/portugal/setubal/index.html
 de-DE/portugal/viana-do-castelo/index.html
 de-DE/portugal/vila-real/index.html
 de-DE/portugal/viseu/index.html
-design/brand/Promptugal-Brand-Guide.pdf
 design/brand/Promptugal-Identity-Preview.png
 design/brand/templates/presentation-title-1920x1080.svg
 design/brand/templates/social-card-1200x630.svg
@@ -631,7 +629,6 @@ design/cards/card/card-back.png
 design/cards/card/card-back.svg
 design/cards/card/card-front.png
 design/cards/card/card-front.svg
-design/cards/card/card.pdf
 design/cards/overview.png
 design/contribute/rules--share.png
 design/decisions/algarve-evolution/design--desktop.jpg
