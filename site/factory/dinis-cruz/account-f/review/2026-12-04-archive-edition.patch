@@ -1,4 +1,4 @@
-From fb9c18a58a7db811f19842bba8584897bb57aa6b Mon Sep 17 00:00:00 2001
+From 2f0bfe88e6723fb0c25d6d8e17d74aaf46fcb0e2 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 4 Dec 2026 15:39:19 +0000
 Subject: [PATCH] cl-6.dev: archive change prepared locally, NOT pushed
@@ -5097,7 +5097,7 @@ index eba161a3c..000000000
 -    }]
 -}
 diff --git a/newsroom/build/features/served.mjs b/newsroom/build/features/served.mjs
-index e0d599f16..f9d4617f2 100644
+index e0d599f16..4cb54af0c 100644
 --- a/newsroom/build/features/served.mjs
 +++ b/newsroom/build/features/served.mjs
 @@ -9,10 +9,12 @@ import fs from 'node:fs'
@@ -5128,7 +5128,7 @@ index e0d599f16..f9d4617f2 100644
 +    // the archive's cut sections (cl-6.website, 4 Dec): internal operations, the investor pitch, the simulated payments and the planning brief are not deployed, nor their twins; they stay in the repository
 +    for (const pg of ctx.pages) if (isCut(pg.rel)) keep.push(pg.rel, pg.rel.replace(/\.html$/, '.md'))
 +    // whole folders: every file under a cut section (not only its pages: signatures, READMEs, sealed records), and any folder named costs; and the working files and generated API docs that name a session or task id
-+    keep.push(...CUT.filter(c => c !== 'newsroom/'), 'newsroom/', 'costs/', '**/costs/', '.claude/', 'REALITY.md', '**.js', '**.mjs', '**.cjs', '**.json', '**.md', '**.sig', '**.tmpl', 'assets/vendor/swagger-ui/', 'design/**.txt')   // the archive publishes reader-facing HTML, CSS, images and fonts only: no scripts, no JSON, no markdown twins (cl-6.website, 4 Dec)   // .claude/ is agent settings (cl-6.security, 4 Dec); REALITY.md names a payment link and is the repository's own record, not a page
++    keep.push(...CUT.filter(c => c !== 'newsroom/'), 'newsroom/', 'costs/', '**/costs/', '.claude/', 'REALITY.md', '**.js', '**.mjs', '**.cjs', '**.json', '**.md', '**.sig', '**.tmpl', 'assets/vendor/swagger-ui/', 'design/**.txt', 'design/**.css')   // the archive publishes reader-facing HTML, CSS, images and fonts only: no scripts, no JSON, no markdown twins (cl-6.website, 4 Dec)   // .claude/ is agent settings (cl-6.security, 4 Dec); REALITY.md names a payment link and is the repository's own record, not a page
 +    for (const f of execFileSync('git', ['ls-files', 'assets/'], { cwd: ctx.ROOT, maxBuffer: 1 << 28 }).toString().split('\n').filter(f => /\.(json|js|mjs|txt|md|csv|xml)$/i.test(f)))
 +        try { if (SESSION_IDS.test(fs.readFileSync(ctx.R(f), 'utf8'))) keep.push(f) } catch { }
 +    try { if (SESSION_IDS.test(fs.readFileSync(ctx.R('api/v1/openapi.json'), 'utf8'))) keep.push('api/v1/openapi.json') } catch { }

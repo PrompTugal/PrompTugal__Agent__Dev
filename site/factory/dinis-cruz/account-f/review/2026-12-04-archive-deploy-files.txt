@@ -625,7 +625,6 @@ de-DE/portugal/vila-real/index.html
 de-DE/portugal/viseu/index.html
 design/brand/Promptugal-Brand-Guide.pdf
 design/brand/Promptugal-Identity-Preview.png
-design/brand/brand-tokens.css
 design/brand/templates/presentation-title-1920x1080.svg
 design/brand/templates/social-card-1200x630.svg
 design/cards/card/card-back.png
@@ -798,7 +797,6 @@ design/decisions/the-top-of-the-page/now--desktop.jpg
 design/decisions/the-top-of-the-page/now--phone.jpg
 design/decisions/values/values-desktop.png
 design/decisions/values/values-phone.png
-design/fonts.css
 design/fonts/plex-sans-variable.woff2
 design/home-designs/a-to-g--brand.jpg
 design/home-designs/a-to-g--mock.jpg
@@ -1202,19 +1200,12 @@ design/infographics/out/zalando-ai-coding-agents--ink--card.png
 design/infographics/out/zalando-ai-coding-agents--ink--thumb.png
 design/infographics/out/zalando-ai-coding-agents--paper--card.png
 design/infographics/out/zalando-ai-coding-agents--paper--thumb.png
-design/licence/licence.css
 design/newsletter/check-2026-11-07-morning.jpg
-design/one-reader/since.css
-design/shared-map/v1.0.0/ptmap.css
-design/shared-map/v1.0.1/ptmap.css
-design/shared-map/v1.0.2/ptmap.css
 design/shots/home-review-2026-11-06-desktop-dark-fold.png
 design/shots/home-review-2026-11-06-desktop-fold.png
 design/shots/home-review-2026-11-06-desktop-full.png
 design/shots/home-review-2026-11-06-phone-fold.png
 design/shots/home-review-2026-11-06-phone-full.png
-design/site.css
-design/tokens.css
 es-AR/algarve/albufeira/index.html
 es-AR/algarve/alcoutim/index.html
 es-AR/algarve/aljezur/index.html
