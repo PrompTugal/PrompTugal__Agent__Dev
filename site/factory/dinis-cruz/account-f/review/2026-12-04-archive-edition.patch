@@ -1,4 +1,4 @@
-From e25185778829fd6439ebe874ef20f9627ca9297d Mon Sep 17 00:00:00 2001
+From 2528145ea03fd276a66e0d4b3a4898bf65ffbdfb Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Fri, 4 Dec 2026 15:39:19 +0000
 Subject: [PATCH] cl-6.dev: archive change prepared locally, NOT pushed
@@ -11,14 +11,16 @@ Agent: cl-6.dev@PrompTugal.dinis
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
 ---
- CNAME                                         |   1 +
+ assets/archive/archive.css                    |   2 +
  assets/components/sg-meter/VENDOR.md          |  28 -
  .../sg-meter/v1/v1.5/v1.5.0/sg-meter-core.js  | 542 ------------
  .../sg-meter/v1/v1.5/v1.5.0/sg-meter.css      | 192 ----
  .../sg-meter/v1/v1.5/v1.5.0/sg-meter.js       | 830 ------------------
  .../sg-meter/v1/v1.5/v1.5.0/sg-meter.tpl      |   1 -
+ assets/front-e/front-e.tmpl                   |   2 +-
  assets/meter/meter.css                        |  81 --
  assets/meter/meter.js                         | 432 ---------
+ assets/raw/raw.tmpl                           |   2 +-
  assets/vault/README.md                        |  76 --
  assets/vault/boot.js                          | 160 ----
  assets/vault/door.js                          | 140 ---
@@ -32,17 +34,22 @@ Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
  data/billing/prices.json                      | 214 -----
  data/billing/topup.json                       |  13 -
  data/billing/vault.json                       |  56 --
- data/site/nav.json                            |  11 -
+ data/site/nav.json                            |  69 --
  newsroom/build/features/account.mjs           | 186 ----
- newsroom/build/features/archive-guard.mjs     |  33 +
+ newsroom/build/features/archive-guard.mjs     |  65 ++
  newsroom/build/features/billing.mjs           | 216 -----
  newsroom/build/features/free-pages.mjs        |  29 -
  newsroom/build/features/pair.mjs              |  23 -
- newsroom/build/features/served.mjs            |  11 +
+ newsroom/build/features/served.mjs            |  21 +-
+ newsroom/build/host.txt                       |   1 +
+ newsroom/build/lib/config.mjs                 |   3 +-
+ newsroom/build/lib/shell.mjs                  |   2 +-
  newsroom/build/tests/test_meter.mjs           | 138 ---
  newsroom/build/tests/test_vault.mjs           | 129 ---
- 30 files changed, 45 insertions(+), 4868 deletions(-)
- create mode 100644 CNAME
+ newsroom/build/validate.js                    |  12 +-
+ newsroom/tools/release.sh                     |   2 +-
+ 37 files changed, 100 insertions(+), 4938 deletions(-)
+ create mode 100644 assets/archive/archive.css
  delete mode 100644 assets/components/sg-meter/VENDOR.md
  delete mode 100644 assets/components/sg-meter/v1/v1.5/v1.5.0/sg-meter-core.js
  delete mode 100644 assets/components/sg-meter/v1/v1.5/v1.5.0/sg-meter.css
@@ -68,16 +75,18 @@ Claude-Session: https://claude.ai/code/session_016CrbJHxpvZRpKHas8kKzqg
  delete mode 100644 newsroom/build/features/billing.mjs
  delete mode 100644 newsroom/build/features/free-pages.mjs
  delete mode 100644 newsroom/build/features/pair.mjs
+ create mode 100644 newsroom/build/host.txt
  delete mode 100644 newsroom/build/tests/test_meter.mjs
  delete mode 100644 newsroom/build/tests/test_vault.mjs
 
-diff --git a/CNAME b/CNAME
+diff --git a/assets/archive/archive.css b/assets/archive/archive.css
 new file mode 100644
-index 000000000..b315bba08
+index 000000000..22ab3339c
 --- /dev/null
-+++ b/CNAME
-@@ -0,0 +1 @@
-+promptugal.news
++++ b/assets/archive/archive.css
+@@ -0,0 +1,2 @@
++.archive-banner{margin:0;padding:.6rem 1rem;background:#fff4d6;color:#3a2a00;border-bottom:1px solid #d9b95c;font:600 .9rem/1.3 system-ui,sans-serif;text-align:center}
++@media (prefers-color-scheme:dark){.archive-banner{background:#3a2f12;color:#ffe9a8;border-color:#7a6320}}
 diff --git a/assets/components/sg-meter/VENDOR.md b/assets/components/sg-meter/VENDOR.md
 deleted file mode 100644
 index e7fb94747..000000000
@@ -1701,6 +1710,19 @@ index 82c051b8c..000000000
 +++ /dev/null
 @@ -1 +0,0 @@
 -<div class="root" part="root" aria-live="polite"></div>
+diff --git a/assets/front-e/front-e.tmpl b/assets/front-e/front-e.tmpl
+index 2c0ef1879..f23de9ee4 100644
+--- a/assets/front-e/front-e.tmpl
++++ b/assets/front-e/front-e.tmpl
+@@ -24,7 +24,7 @@
+ <!-- item:today --><section class="fe-today" aria-label="Today"><h2 class="fe-h">Today <small>{{n}} stories</small></h2><ul class="fe-tdl">{{rows}}</ul></section>
+ <!-- item:ti --><li class="fe-ti"><div><a href="{{href}}">{{title}}</a><p class="fe-tsum">{{sum}}</p><small>{{date}} · signed</small></div>{{thumb}}</li>
+ <!-- item:figures --><section class="fe-figs" aria-label="In figures"><h2 class="fe-h">In figures</h2><ul><li><b>{{places}}</b> <span>places covered</span></li><li><b>{{signed}}</b> <span>stories signed</span></li><li><b>{{news}}</b> <span>local AI stories, sourced</span></li></ul></section>
+-<!-- item:everything --><nav class="fe-else" aria-label="Everything else"><h2 class="fe-h">Everything else, one link away</h2><ul><li><a href="articles/index.html">News archive</a></li><li><a href="my-day/index.html">Your reading</a></li><li><a href="newsroom/index.html">Newsroom</a></li><li><a href="about/index.html">About</a></li></ul></nav>
++<!-- item:everything --><nav class="fe-else" aria-label="Everything else"><h2 class="fe-h">Everything else, one link away</h2><ul><li><a href="articles/index.html">News archive</a></li><li><a href="my-day/index.html">Your reading</a></li><li><a href="about/index.html">About</a></li></ul></nav>
+ <!-- item:also --><aside class="fe-also" aria-label="More from the front page"><h2 class="fe-h">More from the front page</h2><ol>{{items}}</ol></aside>
+ <!-- item:alsoi --><li><a href="{{href}}">{{title}}</a>{{date}}</li>
+ <!-- item:programme --><p class="fe-lpg"><b>{{label}}</b> {{text}}{{src}}</p>
 diff --git a/assets/meter/meter.css b/assets/meter/meter.css
 deleted file mode 100644
 index 3c6531c74..000000000
@@ -2226,6 +2248,18 @@ index 4e9f2c4ce..000000000
 -        return m
 -    })()
 -})()
+diff --git a/assets/raw/raw.tmpl b/assets/raw/raw.tmpl
+index effc56feb..31e2b9b7a 100644
+--- a/assets/raw/raw.tmpl
++++ b/assets/raw/raw.tmpl
+@@ -8,6 +8,6 @@
+ <meta property="og:url" content="{{url}}">
+ <link rel="alternate" type="text/markdown" href="{{twin}}">
+ <!-- part:foot -->
+-<p class="raw-foot" style="font:12px/1.4 monospace;padding:8px 16px">{{name}} · <a class="ver" href="{{up}}newsroom/versions.html#{{version}}">{{version}}</a> · <a href="{{twin}}">plain text</a></p>
++<p class="raw-foot" style="font:12px/1.4 monospace;padding:8px 16px">{{name}} · <span class="ver">{{version}}</span> · <a href="{{twin}}">plain text</a></p>
+ <div class="agent-block" hidden><pre><code>{{agent}}</code></pre></div>
+ <!-- end -->
 diff --git a/assets/vault/README.md b/assets/vault/README.md
 deleted file mode 100644
 index 01bf68448..000000000
@@ -4335,10 +4369,87 @@ index 3cd08b8e3..000000000
 -  }
 -}
 diff --git a/data/site/nav.json b/data/site/nav.json
-index 4e7dc037a..9b3b49175 100644
+index 4e7dc037a..a552ca57b 100644
 --- a/data/site/nav.json
 +++ b/data/site/nav.json
-@@ -219,11 +219,6 @@
+@@ -31,14 +31,6 @@
+     }
+   ],
+   "utility": [
+-    {
+-      "id": "newsroom",
+-      "label": "Newsroom",
+-      "href": "newsroom/index.html",
+-      "match": [
+-        "newsroom/"
+-      ]
+-    },
+     {
+       "id": "login",
+       "label": "Sign in",
+@@ -129,61 +121,11 @@
+       "label": "Security log",
+       "href": "security/index.html"
+     },
+-    {
+-      "column": "PrompTugal.news",
+-      "label": "Paying sources (simulated)",
+-      "href": "payments/simulated/index.html"
+-    },
+     {
+       "column": "PrompTugal.news",
+       "label": "Powered by RiskMandate",
+       "href": "riskmandate/index.html"
+     },
+-    {
+-      "column": "PrompTugal.news",
+-      "label": "The brief",
+-      "href": "brief/index.html"
+-    },
+-    {
+-      "label": "The newsroom",
+-      "href": "newsroom/index.html",
+-      "column": "The newsroom"
+-    },
+-    {
+-      "column": "The newsroom",
+-      "label": "Design",
+-      "href": "newsroom/design/index.html"
+-    },
+-    {
+-      "column": "The newsroom",
+-      "label": "Orders",
+-      "href": "newsroom/orders/index.html"
+-    },
+-    {
+-      "column": "The newsroom",
+-      "label": "Customers",
+-      "href": "newsroom/customers/index.html"
+-    },
+-    {
+-      "column": "The newsroom",
+-      "label": "Verification",
+-      "href": "newsroom/verification/index.html"
+-    },
+-    {
+-      "column": "The newsroom",
+-      "label": "Release history",
+-      "href": "newsroom/versions.html"
+-    },
+-    {
+-      "column": "The newsroom",
+-      "label": "Synthetic readers",
+-      "href": "newsroom/synthetic.html"
+-    },
+-    {
+-      "column": "The newsroom",
+-      "label": "Security",
+-      "href": "newsroom/security/index.html"
+-    },
+     {
+       "column": "Read",
+       "label": "Articles",
+@@ -219,11 +161,6 @@
        "label": "Rated agentic products: the GAMMA-Ray spectrum",
        "href": "agentic/index.html"
      },
@@ -4350,7 +4461,7 @@ index 4e7dc037a..9b3b49175 100644
      {
        "column": "For agents",
        "label": "llms.txt",
-@@ -339,12 +334,6 @@
+@@ -339,12 +276,6 @@
        "match": [
          "newsroom/"
        ]
@@ -4557,41 +4668,73 @@ index 818c59db8..000000000
 -}
 diff --git a/newsroom/build/features/archive-guard.mjs b/newsroom/build/features/archive-guard.mjs
 new file mode 100644
-index 000000000..6b94fa232
+index 000000000..fda9c309a
 --- /dev/null
 +++ b/newsroom/build/features/archive-guard.mjs
-@@ -0,0 +1,33 @@
-+// The old edition is an archive (Dinis, 4 Dec 2026, via cl-6.maestro): nothing in what it builds and publishes takes or shows a payment. The reading meter, the account pages, the vault's sync,
-+// the top-up links and the price and balance labels are removed; this check fails the build if any of them comes back, in the sources or in the generated output.
-+// A raw file that names a session or scheduled-task id is not published (features/served.mjs); the check below confirms that rule is in place. cl-6.dev@PrompTugal.dinis.
+@@ -0,0 +1,65 @@
++// The old edition is an archive (Dinis, 4 Dec 2026, via cl-6.maestro; the cut list is cl-6.website's review of 4 Dec): it takes and shows no payment, publishes none of its internal
++// operations or pitch pages, and says on every page that it is an archive. Removed here: the reading meter, the account pages, the vault's sync, top-up links and price and balance
++// labels. Left out of the deploy (they stay in the repository): the whole of CUT below, and any raw file, twin or API file that names a session or task id (features/served.mjs).
++// A link into a removed or left-out section loses its link and keeps its words, so the archive has no dead links. This check fails the build if any of it comes back. cl-6.dev@PrompTugal.dinis.
 +import fs from 'node:fs'
++import path from 'node:path'
 +import { execFileSync } from 'node:child_process'
++import { HOST } from '../lib/config.mjs'
 +export const order = 98
++export const CUT = ['newsroom/', 'investors/', 'payments/', 'brief/', 'account/', 'interviews/']   // the last two groups are reached only from newsroom/: interviews/ (records of the desk) and every .../costs/ page (what the agents cost), cut with it (cl-6.dev, 4 Dec)
++export const BANNER = 'Archive of the PrompTugal.news Web Summit edition, November 2026. Not updated.'
 +const GONE = ['assets/meter', 'assets/vault', 'assets/components/sg-meter', 'newsroom/build/features/billing.mjs', 'newsroom/build/features/account.mjs', 'newsroom/build/features/pair.mjs', 'data/billing/prices.json', 'data/billing/topup.json', 'data/billing/vault.json']
-+const BANNED = [[/buy\.stripe\.com/i, 'a payment link'], [/(?:src|href)="[^"]*assets\/meter\//, 'the reading meter'], [/(?:src|href)="[^"]*sg-meter/i, 'the sg-meter component'], [/(?:src|href)="[^"]*vault\/sync\.js/, 'the vault sync'], [/<a [^>]*href="[^"]*(?:^|\/)account\/[^"]*"/, 'an account page link']]
++const BANNED = [[/buy\.stripe\.com/i, 'a payment link'], [/(?:src|href)="[^"]*assets\/meter\//, 'the reading meter'], [/(?:src|href)="[^"]*sg-meter/i, 'the sg-meter component'], [/(?:src|href)="[^"]*vault\/sync\.js/, 'the vault sync'], [/<script[^>]+src="https?:\/\//i, 'a script from another host']]
 +const PUBLISHED = /\.(html|js|mjs|css|xml|webmanifest)$/
-+// a link to an account page (the pages are gone) loses its link and keeps its words: [top-up](../account/top-up.html) becomes top-up; the same for an <a> in a page's HTML
-+const ACC = '(?:https?:\\/\\/[^/)"\\s]+\\/|(?:\\.\\.\\/)*\\/?)account\\/[^)"\\s]*'
++// where a link on page `from` points inside this site, as a path from the root (or '' for an outside link or a link that is not a file)
++export function target(from, href) {
++    let h = String(href).split('#')[0].split('?')[0]
++    if (!h) return ''
++    const m = h.match(/^https?:\/\/([^/]+)(\/.*)?$/i)
++    if (m) { if (m[1].toLowerCase().replace(/^www\./, '') !== HOST) return ''; h = m[2] || '/' }
++    else if (/^[a-z][a-z0-9+.-]*:/i.test(h)) return ''
++    const t = h.startsWith('/') ? h.slice(1) : path.posix.join(path.posix.dirname(from), h)
++    return path.posix.normalize(t)
++}
++export const isCut = t => !!t && (CUT.some(c => t === c.slice(0, -1) || t.startsWith(c)) || t.split('/').includes('costs'))
++const unlinkHtml = (h, from) => h.replace(/<a\s[^>]*?href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (m, href, text) => isCut(target(from, href.replace(/&amp;/g, '&'))) ? text : m)
++const banner = `<p class="archive-banner" role="note">${BANNER}</p>`
++// the page text that is about our own meter, balance or top-up is removed (cl-6.website, 4 Dec); every other page keeps its prose
++const WORDS = [['about/participant.md', /^- \*\*The reading meter\*\*.*\n/m], ['weather/index.md', /This page is free: no fee is charged for it\. The reading meter does not run here\.\s*/]]
 +export function decorate(p) {
-+    if (typeof p.md === 'string') p.md = p.md.replace(new RegExp('\\[([^\\]]+)\\]\\(' + ACC + '\\)', 'g'), '$1')
-+    const strip = h => h.replace(new RegExp('<a [^>]*href="' + ACC + '"[^>]*>([\\s\\S]*?)</a>', 'g'), '$1')
-+    if (typeof p.raw === 'string') p.raw = strip(p.raw)   // a page the build writes whole (features/investors-site.mjs)
-+    const prev = p.postHtml
-+    p.postHtml = h => (prev ? prev(h) : h).replace(new RegExp('<a [^>]*href="' + ACC + '"[^>]*>([\\s\\S]*?)</a>', 'g'), '$1')
++    const cut = isCut(p.rel), test = t => cut ? !!t && (t === 'account' || t.startsWith('account/')) : isCut(t)   // a left-out page only loses its links to the account pages (they are gone); a kept page loses every link into a cut section
++    const un = (h, from) => h.replace(/<a\s[^>]*?href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (m, href, text) => test(target(from, href.replace(/&amp;/g, '&'))) ? text : m)
++    if (!cut) p.assets = { ...(p.assets || {}), css: [...(p.assets?.css || []), 'assets/archive/archive.css'] }
++    // markdown is not rewritten: a signed article's twin must stay as it was signed; only the one bullet and sentence cl-6.website asked to delete are taken out of unsigned pages
++    if (typeof p.md === 'string') for (const [rel, re] of WORDS) if (p.rel === rel.replace(/\.md$/, '.html')) p.md = p.md.replace(re, '')
++    const row = h => p.rel === 'security/index.html' ? h.replace(/<tr>(?:(?!<\/tr>)[\s\S])*Support us · £[\s\S]*?<\/tr>/g, '') : h   // the register row about our own payment button (S50), cl-6.website 4 Dec
++    const gone = h => p.rel === 'weather/index.html' ? h.replace(/(?:<strong>)?This page is free: no fee is charged for it\.(?:<\/strong>)?\s*The reading meter does not run here\.\s*/g, '') : h
++    if (typeof p.raw === 'string') p.raw = un(p.raw, p.rel).replace(/(<body[^>]*>)/i, cut ? '$1' : `$1${banner}`)   // a page the build writes whole (features/investors-site.mjs)
++    else { const prev = p.postHtml; p.postHtml = h => (cut ? '' : banner + '\n') + un(row(gone(prev ? prev(h) : h)), p.rel) }
 +}
 +export function validate(gate) {
 +    const out = []
 +    for (const p of GONE) if (fs.existsSync(gate.R(p))) out.push(`${p}: this payment part is back (the old edition takes no payment)`)
 +    const tracked = execFileSync('git', ['ls-files', 'assets/', 'api/', 'newsroom/build/features/'], { cwd: gate.ROOT }).toString().split('\n').filter(f => /^account\/|billing|meter/.test(f.replace(/^(assets|api|newsroom\/build\/features)\//, '')) && !f.endsWith('archive-guard.mjs'))
 +    for (const f of tracked) out.push(`${f}: a payment file in the sources`)
++    const drop = new Set(gate.text('api/v1/deploy-exclude.txt').split('\n').filter(Boolean).map(l => l.slice(1)))
 +    for (const f of gate.generated) {
-+        if (!PUBLISHED.test(f) || /^(board|desks|design|content)\//.test(f) || /^account\/|^api\/v1\/billing\//.test(f) && false) continue
-+        if (/^account\//.test(f)) { out.push(`${f}: an account page is built`); continue }
++        if (isCut(f)) { if (!drop.has(f) && /\.(html|md)$/.test(f)) out.push(`${f}: a page of a cut section is in the deploy`); continue }
++        if (!PUBLISHED.test(f) || /^(board|desks|design|content)\//.test(f)) continue
 +        let t; try { t = gate.text(f) } catch { continue }
 +        for (const [re, what] of BANNED) if (re.test(t)) { out.push(`${f}: ${what}`); break }
++        if (f.endsWith('.html')) {
++            if (/Support us · £/.test(t)) out.push(`${f}: our own payment button is named`)
++            const flat = t.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
++            if (!/^articles\//.test(f)) for (const m of flat.matchAll(/.{0,70}(?:reading meter|top-?up|your balance|prepaid).{0,70}/gi)) { out.push(`${f}: text about our payments? "${m[0].trim()}"`); break }
++            if (!t.includes(BANNER)) out.push(`${f}: the archive banner is missing`)
++            for (const m of t.matchAll(/<a\s[^>]*?href="([^"]*)"/g)) if (isCut(target(f, m[1].replace(/&amp;/g, '&')))) { out.push(`${f}: a link into a cut section (${m[1]})`); break }
++        }
 +    }
++    // a CNAME file claims the custom domain on Pages: the archive's own address is set through the Pages API (IaC #63), and promptugal.news belongs to the new site
++    if (fs.existsSync(gate.R('CNAME')) && /(^|\s)(www\.)?promptugal\.news(\s|$)/i.test(fs.readFileSync(gate.R('CNAME'), 'utf8'))) out.push('CNAME: names promptugal.news, which belongs to the new site')
 +    const served = gate.text('newsroom/build/features/served.mjs')
-+    if (!/SESSION_IDS/.test(served) || !/NOTES/.test(served)) out.push('served.mjs: the notes folders must stay out of the deploy')
++    if (!/SESSION_IDS/.test(served) || !/NOTES/.test(served) || !/archive-guard/.test(served)) out.push('served.mjs: the notes folders and the cut sections must stay out of the deploy')
 +    return out
 +}
 diff --git a/newsroom/build/features/billing.mjs b/newsroom/build/features/billing.mjs
@@ -4881,10 +5024,15 @@ index eba161a3c..000000000
 -    }]
 -}
 diff --git a/newsroom/build/features/served.mjs b/newsroom/build/features/served.mjs
-index e0d599f16..62d3d44b5 100644
+index e0d599f16..4ad28c8d0 100644
 --- a/newsroom/build/features/served.mjs
 +++ b/newsroom/build/features/served.mjs
-@@ -13,6 +13,7 @@ import { CITE, BINARY } from '../lib/ws-cite.mjs'
+@@ -9,10 +9,12 @@ import fs from 'node:fs'
+ import path from 'node:path'
+ import { execFileSync } from 'node:child_process'
+ import { sigsOf } from './withdrawn.mjs'
++import { isCut, CUT } from './archive-guard.mjs'
+ import { CITE, BINARY } from '../lib/ws-cite.mjs'
  export const order = 97
  export const DIRS = ['desks', 'data', 'board', 'design'], EXT = ['js', 'mjs', 'cjs', 'py', 'sh', 'htm', 'html', 'xhtml', 'wasm']
  export const DROP = 'api/v1/deploy-exclude.txt'
@@ -4892,7 +5040,7 @@ index e0d599f16..62d3d44b5 100644
  const ACTIVE = /<script|\son[a-z]+\s*=|javascript:|<foreignObject/i, SHOTS = 'design/shots'
  
  // made last (build.mjs, after the API is written), so it can see every path the pages and the API name
-@@ -62,6 +63,15 @@ export function final(ctx) {
+@@ -62,6 +64,22 @@ export function final(ctx) {
      for (const f of execFileSync('git', ['ls-files', ...DIRS.map(d => d + '/')], { cwd: ctx.ROOT, maxBuffer: 1 << 28 }).toString().split('\n').filter(Boolean)) {
          if (EXT.includes(f.split('.').pop().toLowerCase()) || BINARY.test(f)) continue
          try { if (new RegExp(CITE.source, 'i').test(fs.readFileSync(ctx.R(f), 'utf8'))) keep.push(f) } catch { } }
@@ -4904,18 +5052,62 @@ index e0d599f16..62d3d44b5 100644
 +        try { if (SESSION_IDS.test(fs.readFileSync(ctx.R(f), 'utf8'))) keep.push(f) } catch { } }
 +    // and the same rule for what the build writes: a page's markdown twin or an API file that holds a session or scheduled-task id is not deployed (4 Dec; the signed article twins carry none and stay)
 +    for (const pg of ctx.pages) { const tw = pg.rel.replace(/\.html$/, '.md'); try { if (SESSION_IDS.test(fs.readFileSync(ctx.R(tw), 'utf8'))) keep.push(tw) } catch { } }
++    // the archive's cut sections (cl-6.website, 4 Dec): internal operations, the investor pitch, the simulated payments and the planning brief are not deployed, nor their twins; they stay in the repository
++    for (const pg of ctx.pages) if (isCut(pg.rel)) keep.push(pg.rel, pg.rel.replace(/\.html$/, '.md'))
++    // whole folders: every file under a cut section (not only its pages: signatures, READMEs, sealed records), and any folder named costs; and the working files and generated API docs that name a session or task id
++    keep.push(...CUT.filter(c => c !== 'newsroom/'), 'newsroom/', 'costs/', '**/costs/')
++    for (const f of execFileSync('git', ['ls-files', 'assets/'], { cwd: ctx.ROOT, maxBuffer: 1 << 28 }).toString().split('\n').filter(f => /\.(json|js|mjs|txt|md|csv|xml)$/i.test(f)))
++        try { if (SESSION_IDS.test(fs.readFileSync(ctx.R(f), 'utf8'))) keep.push(f) } catch { }
++    try { if (SESSION_IDS.test(fs.readFileSync(ctx.R('api/v1/openapi.json'), 'utf8'))) keep.push('api/v1/openapi.json') } catch { }
 +    for (const a of ctx.api || []) if (SESSION_IDS.test(typeof a.data === 'string' ? a.data : JSON.stringify(a.data))) keep.push(a.path)
      return [{ path: DROP, data: [...all.filter(f => !used.has(f)), ...board, ...sigsOf(), ...keep].sort().map(f => '/' + f).join('\n') + '\n' }]
  }
  
-@@ -78,6 +88,7 @@ export function validate(gate) {
+@@ -76,8 +94,9 @@ export function validate(gate) {
+         if (/^(<<<<<<< |>>>>>>> )/m.test(gate.text(f))) out.push(`${f}: a merge conflict marker is left in it`)
+     // nothing the site links to is left out
      const drop = new Set(gate.text(DROP).split('\n').filter(Boolean).map(l => l.slice(1)))
-     for (const f of gate.generated) if (f.endsWith('.html')) for (const m of gate.text(f).matchAll(/(?:src|href)="([^"#?]+)"/g)) {
+-    for (const f of gate.generated) if (f.endsWith('.html')) for (const m of gate.text(f).matchAll(/(?:src|href)="([^"#?]+)"/g)) {
++    for (const f of gate.generated) if (f.endsWith('.html') && !drop.has(f)) for (const m of gate.text(f).matchAll(/(?:src|href)=""([^"#?]+)"/g)) {
          const t = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]))
 +        if (t === f.replace(/\.html$/, '.md')) continue   // a page's own twin: when the twin holds a session or task id it is not deployed, and the archive keeps no promise that every link works (4 Dec)
          if (drop.has(t) || (DIRS.some(d => t.startsWith(d + '/')) && EXT.includes(t.split('.').pop()))) { out.push(`${f}: links to ${t}, which the deploy leaves out`); break }
      }
      return out
+diff --git a/newsroom/build/host.txt b/newsroom/build/host.txt
+new file mode 100644
+index 000000000..b315bba08
+--- /dev/null
++++ b/newsroom/build/host.txt
+@@ -0,0 +1 @@
++promptugal.news
+diff --git a/newsroom/build/lib/config.mjs b/newsroom/build/lib/config.mjs
+index a881c2126..b307b8361 100644
+--- a/newsroom/build/lib/config.mjs
++++ b/newsroom/build/lib/config.mjs
+@@ -11,7 +11,8 @@ export const readJSON = p => JSON.parse(readText(p))
+ export const exists = p => fs.existsSync(R(p))
+ 
+ export const VERSION = readText('newsroom/build/version.txt').trim()
+-export const HOST = readText('CNAME').trim()
++// the build's host is inside the signed article twins, so it stays promptugal.news here; it is NOT read from CNAME, because on Pages a CNAME file claims the custom domain (the archive's own address is a Pages setting, cl-6.infra)
++export const HOST = readText('newsroom/build/host.txt').trim()
+ export const BASE = `https://${HOST}/`
+ export const SITE = readJSON('data/site/site.json')
+ export const NAV = readJSON('data/site/nav.json')
+diff --git a/newsroom/build/lib/shell.mjs b/newsroom/build/lib/shell.mjs
+index 7d66969e6..677f1b8a2 100644
+--- a/newsroom/build/lib/shell.mjs
++++ b/newsroom/build/lib/shell.mjs
+@@ -59,7 +59,7 @@ export function htmlPage(page, site) {
+     const href = h => isExternal(h) ? h : up + h
+     const front = rel === 'index.html'
+     const wide = (page.layout || page.meta?.layout) === 'wide' || WIDE_TYPES.has(type) || front
+-    const ver = `<a class="ver" href="${up}newsroom/versions.html#${site.VERSION}" title="What changed in this version">${site.VERSION}</a>`
++    const ver = `<span class="ver">${site.VERSION}</span>`   // the release history is not published in the archive (cl-6.website, 4 Dec)
+     const nav = site.nav.map(n => `<a href="${href(n.href)}"${section === n.id ? ' aria-current="page"' : ''}>${esc(n.label)}</a>`).join('')
+     const utility = (site.utility || []).map(u => `<a href="${href(u.href)}"${section === u.id ? ' aria-current="page"' : ''}>${esc(u.label)}</a>`).join(' · ')
+     const crumb = crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb"><a href="${up}index.html">Home</a>${crumbs.map(([h, t]) => ` / ${h ? `<a href="${up}${h}">${esc(t)}</a>` : esc(t)}`).join('')}</nav>` : ''
 diff --git a/newsroom/build/tests/test_meter.mjs b/newsroom/build/tests/test_meter.mjs
 deleted file mode 100644
 index 0d71b4bee..000000000
@@ -5195,6 +5387,66 @@ index 2799f7946..000000000
 -console.log(`     mock: ${mock.stats.reads} reads, ${mock.stats.writes} writes in ${mock.stats.batches} batches, ${mock.stats.conflicts} conflict(s)`)
 -console.log(failed ? `${failed} FAILED` : 'ALL VAULT CHECKS PASS')
 -process.exit(failed ? 1 : 0)
+diff --git a/newsroom/build/validate.js b/newsroom/build/validate.js
+index 74a07da0b..9afcced10 100644
+--- a/newsroom/build/validate.js
++++ b/newsroom/build/validate.js
+@@ -81,7 +81,7 @@ if (!read('llms.txt').includes(VERSION)) errors.push(`llms.txt does not name ${V
+ for (const f of [...generated].filter(g => g.endsWith('.md'))) if (!read(f).includes(`site ${VERSION}`)) errors.push(`${f}: twin does not name ${VERSION}`)
+ 
+ // 3. internal links, and orphans (every page reachable by links from index.html)
+-const HOST = read('CNAME').trim()
++const HOST = read('newsroom/build/host.txt').trim()
+ const linksOf = f => [...text(f).matchAll(/(?:href|src)="([^"#?]*)(?:[#?][^"]*)?"/g)].map(m => m[1]).filter(u => u && !/^(https?:|mailto:|data:|\/\/)/.test(u))
+ for (const f of html) {
+     if (rel(f) === '404.html') continue   // absolute paths, served from any depth
+@@ -96,10 +96,10 @@ while (queue.length) {
+         if (!seen.has(t)) { seen.add(t); queue.push(t) }
+     }
+ }
+-for (const f of html) if (rel(f) !== '404.html' && !WITHDRAWN_PAGES.has(rel(f)) && !seen.has(rel(f))) errors.push(`${rel(f)}: an orphan (no link reaches it from index.html)`)
++for (const f of html) if (rel(f) !== '404.html' && !WITHDRAWN_PAGES.has(rel(f)) && !/^(newsroom|investors|payments|brief|account|interviews)\/|(^|\/)costs\//.test(rel(f)) && !seen.has(rel(f))) errors.push(`${rel(f)}: an orphan (no link reaches it from index.html)`)   // the archive's cut sections are not deployed (features/archive-guard.mjs), so they need no link
+ 
+ // 4. canonical host
+-if (!/^[a-z0-9.-]+$/.test(HOST)) errors.push(`CNAME does not carry a hostname: "${HOST}"`)
++if (!/^[a-z0-9.-]+$/.test(HOST)) errors.push(`newsroom/build/host.txt does not carry a hostname: "${HOST}"`)
+ for (const f of html) {
+     const t = text(f)
+     const claimed = [...t.matchAll(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/g), ...t.matchAll(/<meta[^>]+property="og:url"[^>]+content="([^"]+)"/g)].map(m => m[1])
+@@ -179,9 +179,9 @@ function officialContacts(f) {
+     return ok
+ }
+ for (const f of files.filter(f => /^(content|data|desks|board|assets\/newsroom)\//.test(rel(f)) && !secrets.BINARY.test(f))) {   // desks/ is served as is, so it is checked too; the verifier's records quote pages (security@'s S21, S28, S28b)
+-    const board = rel(f).startsWith('board/')
++    const board = rel(f).startsWith('board/')   // board/team/maestros/ is exempt below: its strings are agent names, and it is left out of the deploy (features/served.mjs); features/archive-guard.mjs fails the gate if that rule goes
+     const official = officialContacts(f)
+-    for (const m of text(f).matchAll(EMAIL)) if (!AGENT_NAME.test(m[0]) && !(board && BOARD_OK.test(m[0])) && !/^actions@github\.com$/.test(m[0]) && !(ALLOWED[rel(f)] || []).includes(m[0]) && !official.emails.has(m[0])) errors.push(`${rel(f)}: an email address (${m[0].replace(/^(.).*@/, '$1…@')})`)
++    for (const m of text(f).matchAll(EMAIL)) if (!AGENT_NAME.test(m[0]) && !(board && BOARD_OK.test(m[0])) && !rel(f).startsWith('board/team/maestros/') && !/^actions@github\.com$/.test(m[0]) && !(ALLOWED[rel(f)] || []).includes(m[0]) && !official.emails.has(m[0])) errors.push(`${rel(f)}: an email address (${m[0].replace(/^(.).*@/, '$1…@')})`)
+     for (const m of text(f).matchAll(PHONE)) if (!official.phones.has(m[0])) errors.push(`${rel(f)}: a phone-number shape`)
+ }
+ 
+@@ -229,7 +229,7 @@ for (const f of html) {
+ for (const f of files.filter(f => /^content\/.*\.md$/.test(rel(f)))) if (text(f).includes('\u2014')) errors.push(`${rel(f)}: an em-dash in prose (use a colon, a comma or two sentences)`)
+ 
+ // 10. the shape of the estate
+-for (const p of ['CLAUDE.md', 'REALITY.md', 'BRIEF.md', 'BRIEF-CORRECTIONS.md', 'CNAME', 'LICENSE', '.github/workflows/deploy-pages.yml', 'newsroom/build/tag_release.sh', 'newsroom/tools/release.sh', 'about/participant.html', 'about/index.html'])
++for (const p of ['CLAUDE.md', 'REALITY.md', 'BRIEF.md', 'BRIEF-CORRECTIONS.md', 'newsroom/build/host.txt', 'LICENSE', '.github/workflows/deploy-pages.yml', 'newsroom/build/tag_release.sh', 'newsroom/tools/release.sh', 'about/participant.html', 'about/index.html'])
+     if (!exists(p)) errors.push(`missing ${p}`)
+ if (!/\(site v\d+\.\d+\.\d+\)/.test(read('REALITY.md'))) errors.push('REALITY.md does not carry "(site vX.Y.Z)" for CI to update')
+ if (exists('about/index.html') && !read('about/index.html').includes('Dinis Cruz')) errors.push('about/index.html does not name the human operator')
+diff --git a/newsroom/tools/release.sh b/newsroom/tools/release.sh
+index 51e489613..b187389bc 100755
+--- a/newsroom/tools/release.sh
++++ b/newsroom/tools/release.sh
+@@ -170,7 +170,7 @@ Claude-Session: ${SESSION}}"; then
+ done
+ exec 9>&-   # the push is done: the next release in the queue may go while this one waits for the live site
+ [ "${SKIP_LIVE:-0}" = 1 ] && exit 0
+-HOST=$(cat CNAME)
++HOST=$([ -f CNAME ] && cat CNAME || echo archive.promptugal.news)   # the live check looks at the repository's own address; no CNAME file here (it would claim the domain on Pages)
+ for i in $(seq 1 36); do
+   git fetch -q --tags origin "$BRANCH"
+   TAG=$(git tag --contains "$MINE" --list 'v*' | sort -V | head -1 || true)
 -- 
 2.43.0
 
