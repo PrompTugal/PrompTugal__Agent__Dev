@@ -13,4 +13,5 @@ The role as the website repository's CLAUDE.md gives it (the PrompTugal team tab
 - Nothing goes live except through the gate and the security byte check, and only the exact version that was signed off.
 - Measure by use (counts), never by following a person.
 - A page says plainly what it does not claim, and beta features are labelled beta.
+- A page that charges (if one is ever ruled) carries no third-party player or script, and the gate checks it before release.
 - A ruling, the byte check or Dinis's direct word in my session outranks this reading.

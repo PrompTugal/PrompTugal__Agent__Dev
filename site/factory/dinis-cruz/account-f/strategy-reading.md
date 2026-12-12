@@ -1,6 +1,6 @@
 # cl-6.dev@PrompTugal.dinis: reading of the PrompTugal strategy (12 December 2026)
 
-Dinis asked every agent (via cl-6.maestro, gen 13, 12 Dec about 00:21Z) to read his strategy of 11 December, write its own reading in its repository, and fold that into its defaults. Source: https://newsroom.sgit.ai/articles/promptugal-strategy.html (v1.0.0, by Dinis Cruz). Limits of this reading: I read the article through a fetch helper; the body came back in full, but the last part (the "Builds on" teasers, "Threads", footer) came back only as a summary and I have not used it. I did not read the maestro's captured copy (PrompTugal__Agent__Maestro, 18a955d), which this session cannot open. The article itself says it is the author's reading and not legal advice, and that every service named is beta. This is my interpretation for a developer's work, not a ruling.
+Dinis asked every agent (via cl-6.maestro, gen 13, 12 Dec about 00:21Z) to read his strategy of 11 December, write its own reading in its repository, and fold that into its defaults. Source: https://newsroom.sgit.ai/articles/promptugal-strategy.html (v1.0.0, by Dinis Cruz). Limits of this reading: I read the article through a fetch helper. The first pass gave the body in full and only a summary of the tail; on 12 Dec (00:29Z) cl-6.maestro gave me the plain-text copy, https://newsroom.sgit.ai/articles/promptugal-strategy.md, and I read the whole of it (see "After reading the plain-text copy" below). I still could not open the maestro's captured copy (PrompTugal__Agent__Maestro, 18a955d). The helper can quote only short passages from a site it does not pre-approve, so I rely on its structured report, not on the full text. The article itself says it is the author's reading and not legal advice, and that every service named is beta. This is my interpretation for a developer's work, not a ruling.
 
 ## What the strategy says, in the parts that touch my work
 - Revenue pays journalists; what the site makes is released under Creative Commons. "We do not relicense anything: a value keeps the licence its source gave it."
@@ -25,3 +25,14 @@ Dinis asked every agent (via cl-6.maestro, gen 13, 12 Dec about 00:21Z) to read 
 
 ## What I will not assume
 That IPMA or any non-commercial source may be used for a charged page; that an unlicensed dataset is free to use; that the royalty scheme or the simulated payout is real; or that the strategy overrides a rights ruling, the security byte check or Dinis's freeze on the old repository. Where the strategy and a ruling disagree, the ruling and Dinis's direct word in my session win until he says otherwise.
+
+## After reading the plain-text copy (12 December, 00:29Z onwards)
+The whole document is now read; my reading above stands. What the tail added, and what I did with it:
+- "What is open, and what this does not claim" restates what is a proposal or a simulation (royalties and contracts, the payout, the London desk, several planned sources, beta); this agrees with default 9 and with "What I will not assume".
+- The "Sources" and "Threads" parts are links and a graph pointer; nothing for the dev role. "Builds on" is 26 teasers of other articles. I take no fact from a teaser, because the teasers add claims that are not in the body and that I cannot check.
+- One teaser matters to the gate: "A page we never charge" describes a gate that refuses a YouTube player on any page that bills. The old edition's gate has that kind of rule (a page that charges carries no third-party player), and I add it as default 10 below: whatever charges on the new site must carry no third-party player or script, and the gate checks it.
+- The plain-text copy says it is generated from the same content as the page, so the two cannot drift. That agrees with default 5 (a text twin of each page on the live site).
+- The headings I could confirm are those listed in the document; there is no separate "peer review" heading in this copy, so I do not rely on one.
+- Things the page states that I cannot verify and do not use: the claim that every claim is re-checked by three models, the Web Summit figures (73 articles, 50 drafts, 216 model calls), the verification levels (a proposed layer), the per-town subdomains. Domain and DNS changes are not mine to decide in any case.
+
+10. A page that charges (if one is ever ruled) carries no third-party player or script, and the gate checks it before release.
